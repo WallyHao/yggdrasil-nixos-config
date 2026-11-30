@@ -6,7 +6,7 @@
 }:
 let
   audio = pkgs.writeShellApplication {
-    name = "ember-volume";
+    name = "yggdrasil-volume";
     runtimeInputs = [ pkgs.wireplumber ];
     text = ''
       case "''${1:-}" in
@@ -18,7 +18,7 @@ let
     '';
   };
   muteAtLogin = pkgs.writeShellApplication {
-    name = "ember-mute-at-login";
+    name = "yggdrasil-mute-at-login";
     runtimeInputs = [
       pkgs.coreutils
       pkgs.wireplumber
@@ -36,7 +36,7 @@ let
     '';
   };
   brightness = pkgs.writeShellApplication {
-    name = "ember-brightness";
+    name = "yggdrasil-brightness";
     runtimeInputs = [ pkgs.brightnessctl ];
     text = ''
       case "''${1:-}" in
@@ -47,7 +47,7 @@ let
     '';
   };
   session = pkgs.writeShellApplication {
-    name = "ember-session";
+    name = "yggdrasil-session";
     runtimeInputs = [
       pkgs.fuzzel
       pkgs.systemd
@@ -59,9 +59,9 @@ let
         action=$(printf 'Lock\nSuspend\nLogout\nReboot\nPoweroff\n' | fuzzel --dmenu --prompt='Session> ') || exit 0
       fi
       case "$action" in
-        Lock|lock) exec systemctl --user start ember-lock.service ;;
+        Lock|lock) exec systemctl --user start yggdrasil-lock.service ;;
         Suspend|suspend)
-          systemctl --user start ember-lock.service
+          systemctl --user start yggdrasil-lock.service
           exec systemctl suspend
           ;;
         Logout|logout) command=logout ;;
@@ -78,7 +78,7 @@ let
     '';
   };
   refresh = pkgs.writeShellApplication {
-    name = "ember-refresh";
+    name = "yggdrasil-refresh";
     runtimeInputs = [ pkgs.niri ];
     text = ''
       out="eDP-1"
@@ -124,7 +124,7 @@ let
     '';
   };
   control = pkgs.writeShellApplication {
-    name = "ember-control";
+    name = "yggdrasil-control";
     runtimeInputs = [
       pkgs.fuzzel
       pkgs.foot
@@ -139,14 +139,14 @@ let
         Network) exec foot -e nmtui ;;
         'Audio devices') exec pavucontrol ;;
         'Toggle Do Not Disturb') exec makoctl mode -t do-not-disturb ;;
-        Lock) exec ember-session lock ;;
-        Session) exec ember-session ;;
+        Lock) exec yggdrasil-session lock ;;
+        Session) exec yggdrasil-session ;;
       esac
     '';
   };
 in
 {
-  config = lib.mkIf config.ember.desktop.enable {
+  config = lib.mkIf config.yggdrasil.desktop.enable {
     home.packages = [
       audio
       brightness
@@ -155,7 +155,7 @@ in
       refresh
     ];
 
-    systemd.user.services.ember-mute-at-login = {
+    systemd.user.services.yggdrasil-mute-at-login = {
       Unit = {
         Description = "Mute the default audio output at graphical login";
         PartOf = [ "graphical-session.target" ];
@@ -178,8 +178,8 @@ in
     };
 
     # Drop to 60 Hz on battery, restore 144 Hz on AC. The timer only acts on a
-    # power-source change, so it does not fight manual `ember-refresh` calls.
-    systemd.user.services.ember-refresh = {
+    # power-source change, so it does not fight manual `yggdrasil-refresh` calls.
+    systemd.user.services.yggdrasil-refresh = {
       Unit = {
         Description = "Match eDP-1 refresh rate to power source";
         PartOf = [ "graphical-session.target" ];
@@ -187,11 +187,11 @@ in
       };
       Service = {
         Type = "oneshot";
-        ExecStart = "${refresh}/bin/ember-refresh auto";
+        ExecStart = "${refresh}/bin/yggdrasil-refresh auto";
       };
       Install.WantedBy = [ "graphical-session.target" ];
     };
-    systemd.user.timers.ember-refresh = {
+    systemd.user.timers.yggdrasil-refresh = {
       Unit = {
         Description = "Poll power source for eDP-1 refresh rate";
         PartOf = [ "graphical-session.target" ];
@@ -199,7 +199,7 @@ in
       Timer = {
         OnBootSec = "30s";
         OnUnitActiveSec = "30s";
-        Unit = "ember-refresh.service";
+        Unit = "yggdrasil-refresh.service";
       };
       Install.WantedBy = [ "timers.target" ];
     };

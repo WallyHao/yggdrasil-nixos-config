@@ -5,7 +5,7 @@
   ...
 }:
 let
-  # Emberlight roles: base01 bar, base02 selection, base03 borders,
+  # Palette roles: base01 bar, base02 selection, base03 borders,
   # base04 muted, base05 text, base0D accent.
   c = config.lib.stylix.colors.withHashtag;
 
@@ -19,11 +19,10 @@ let
   iconTime = builtins.fromJSON "\"\\uF017\"";
 in
 {
-  config = lib.mkIf config.ember.desktop.enable {
-    # tmux comes from the software profile, so only the config is managed
-    # here. tmux >= 3.1 reads $XDG_CONFIG_HOME/tmux/tmux.conf.
+  config = lib.mkIf config.yggdrasil.desktop.enable {
+    # tmux >= 3.1 reads $XDG_CONFIG_HOME/tmux/tmux.conf.
     xdg.configFile."tmux/tmux.conf".text = ''
-      # Ember tmux config. Managed by modules/terminal/tmux.nix.
+      # Yggdrasil tmux config. Managed by modules/terminal/tmux.nix.
       set  -g default-terminal "tmux-256color"
       set  -g base-index 1
       setw -g pane-base-index 1
@@ -39,7 +38,7 @@ in
       setw -g clock-mode-style 24
       set  -ga terminal-overrides ",foot*:Tc"
 
-      # Emberlight bottom bar. Only the bar is customised; pane colours stay
+      # Bottom bar. Only the bar is customised; pane colours stay
       # with the terminal.
       set -g status-style "bg=${c.base01},fg=${c.base05}"
       set -g status-position bottom

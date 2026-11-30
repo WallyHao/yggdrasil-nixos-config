@@ -1,21 +1,17 @@
 { config, ... }:
 let
-  c = config.ember.appearance.colors;
+  c = config.yggdrasil.appearance.colors;
 in
 {
   programs.btop = {
     enable = true;
-    # btop is installed by the independent software profile; Home Manager only
-    # owns its configuration.
-    package = null;
-
     settings = {
-      color_theme = "emberlight";
+      color_theme = "yggdrasil";
       theme_background = true;
       truecolor = true;
     };
 
-    themes.emberlight = ''
+    themes.yggdrasil = ''
       theme[main_bg]="${c.base00}"
       theme[main_fg]="${c.base05}"
       theme[title]="${c.base06}"

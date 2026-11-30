@@ -6,9 +6,9 @@
   ...
 }:
 let
-  colors = config.ember.appearance.colors;
+  colors = config.yggdrasil.appearance.colors;
   focusRing = config.wayland.windowManager.niri.settings.layout.focus-ring;
-  proxyPanel = osConfig.environment.etc."ember/proxy-panel".source or null;
+  proxyPanel = osConfig.environment.etc."yggdrasil/proxy-panel".source or null;
   settings = (pkgs.formats.toml { }).generate "wifi-manager.toml" {
     compact = true;
     position = "center";
@@ -108,26 +108,26 @@ let
   busName = "com.github.wifi_manager.Daemon";
   busPath = "/com/github/wifi_manager/Daemon";
   toggle = pkgs.writeShellApplication {
-    name = "ember-quick-settings";
+    name = "yggdrasil-quick-settings";
     runtimeInputs = [ pkgs.systemd ];
     text = ''
-      systemctl --user start ember-quick-settings.service
+      systemctl --user start yggdrasil-quick-settings.service
       exec busctl --user --timeout=5s call ${busName} ${busPath} ${busName} Toggle
     '';
   };
 in
 {
-  config = lib.mkIf config.ember.desktop.enable {
-    ember.desktop.actions.controlCenter = [ (lib.getExe toggle) ];
+  config = lib.mkIf config.yggdrasil.desktop.enable {
+    yggdrasil.desktop.actions.controlCenter = [ (lib.getExe toggle) ];
 
     xdg.configFile = {
       "wifi-manager/config.toml".source = settings;
       "wifi-manager/style.css".source = stylesheet;
     };
 
-    systemd.user.services.ember-quick-settings = {
+    systemd.user.services.yggdrasil-quick-settings = {
       Unit = {
-        Description = "Ember quick settings panel";
+        Description = "Yggdrasil quick settings panel";
         Requisite = [ "niri.service" ];
         # Preload the hidden panel once the compositor/session is ready.
         # Do not put D-Bus/GTK initialization on the session's critical path.
@@ -145,7 +145,7 @@ in
         Type = "dbus";
         BusName = busName;
         ExecStart = lib.getExe wifiManager;
-        Environment = lib.optional (proxyPanel != null) "EMBER_PROXY_PANEL=${proxyPanel}";
+        Environment = lib.optional (proxyPanel != null) "YGGDRASIL_PROXY_PANEL=${proxyPanel}";
         TimeoutStartSec = 10;
         Restart = "on-failure";
         RestartSec = 2;

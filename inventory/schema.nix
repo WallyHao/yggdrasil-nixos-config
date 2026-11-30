@@ -16,7 +16,7 @@ let
     substring
     ;
 
-  fail = message: throw "ember inventory: ${message}";
+  fail = message: throw "yggdrasil inventory: ${message}";
 
   require = condition: message: if condition then true else fail message;
 

@@ -19,5 +19,5 @@
   programs.virt-manager.enable = true;
 
   # The CPU-specific KVM module is host policy; see modules/system/hardware.nix
-  # and the matching ember.hardware.kvmModule setting in hosts/<name>/.
+  # and the matching yggdrasil.hardware.kvmModule setting in hosts/<name>/.
 }

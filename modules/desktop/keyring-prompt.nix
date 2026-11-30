@@ -6,8 +6,8 @@
   ...
 }:
 let
-  c = config.ember.appearance.colors;
-  appId = "org.ember.KeyringPrompt";
+  c = config.yggdrasil.appearance.colors;
+  appId = "org.yggdrasil.KeyringPrompt";
   gtkConfig = pkgs.writeTextDir "gtk-3.0/gtk.css" ''
     dialog.background, headerbar {
       background: ${c.base00};
@@ -75,8 +75,8 @@ let
       border-color: ${c.base0A};
     }
   '';
-  prompter = pkgs.writeShellScript "ember-keyring-prompt" ''
-    export GTK_THEME=Adwaita:dark
+  prompter = pkgs.writeShellScript "yggdrasil-keyring-prompt" ''
+    export GTK_THEME=${if config.stylix.polarity == "light" then "Adwaita" else "Adwaita:dark"}
     export XDG_CONFIG_HOME=${gtkConfig}
     exec ${pkgs.gcr_3}/libexec/gcr-prompter --name=${appId}
   '';
@@ -91,23 +91,25 @@ let
   };
 in
 {
-  config = lib.mkIf (config.ember.desktop.enable && osConfig.services.gnome.gnome-keyring.enable) {
-    xdg.dataFile = builtins.listToAttrs (
-      map service [
-        "System"
-        "Private"
-      ]
-    );
-
-    wayland.windowManager.niri.settings._children = [
+  config =
+    lib.mkIf (config.yggdrasil.desktop.enable && osConfig.services.gnome.gnome-keyring.enable)
       {
-        window-rule._children = [
+        xdg.dataFile = builtins.listToAttrs (
+          map service [
+            "System"
+            "Private"
+          ]
+        );
+
+        wayland.windowManager.niri.settings._children = [
           {
-            match._props.app-id = "^org[.]ember[.]KeyringPrompt$";
-            open-floating = true;
+            window-rule._children = [
+              {
+                match._props.app-id = "^org[.]yggdrasil[.]KeyringPrompt$";
+                open-floating = true;
+              }
+            ];
           }
         ];
-      }
-    ];
-  };
+      };
 }

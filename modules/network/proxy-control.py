@@ -1,4 +1,4 @@
-"""Bounded control operations for Ember's private Mihomo controller."""
+"""Bounded control operations for Yggdrasil's private Mihomo controller."""
 import json
 import os
 from pathlib import Path
@@ -7,8 +7,8 @@ import sys
 
 
 ENDPOINT = "http://localhost/proxies/SELECT"
-SOCKET = "/run/ember-proxy/controller.sock"
-UNIT = "ember-proxy.service"
+SOCKET = "/run/yggdrasil-proxy/controller.sock"
+UNIT = "yggdrasil-proxy.service"
 
 
 class ControlError(Exception):

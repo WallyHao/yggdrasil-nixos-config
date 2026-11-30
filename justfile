@@ -1,4 +1,4 @@
-# Ember day-to-day commands. Run `just` to list them; every command takes no arguments.
+# Yggdrasil day-to-day commands. Run `just` to list them; every command takes no arguments.
 set shell := ["bash", "-euo", "pipefail", "-c"]
 
 # List the commands you need day to day.
@@ -10,13 +10,13 @@ check:
     rg --files --hidden -0 -g '*.nix' -g '!.git' -g '!result*' | xargs -0r nixfmt --check
     deadnix --fail .
     actionlint
-    shellcheck scripts/ember
+    shellcheck scripts/yggdrasil
     bash tests/cli.sh
-    ./scripts/ember check
+    ./scripts/yggdrasil check
 
 # Build the system-preview toplevel; never installs or activates anything.
 build:
-    ./scripts/ember build
+    ./scripts/yggdrasil build
 
 # Build VM checks: all of them, or one selected from a menu.
 vm:
@@ -26,7 +26,7 @@ vm:
         echo 'vm takes no arguments; select a check from the menu.' >&2
         exit 2
     fi
-    checks=(vm-accounts vm-persistence vm-offline-link vm-desktop vm-user-environment vm-connectivity vm-file-drop)
+    checks=(vm-accounts vm-persistence vm-offline-link vm-desktop vm-user-environment vm-connectivity)
     printf 'VM checks:\n'
     for i in "${!checks[@]}"; do
         printf '  %d) %s\n' "$((i + 1))" "${checks[$i]}"
@@ -69,7 +69,7 @@ apps:
         exit 2
     fi
     cat <<'MENU'
-    User software profile (software/selection/user-packages.nix):
+    Development profile (software/package-set.nix):
       1) install   build and reconcile the declared packages (default)
       2) list      show installed profile entries
       3) history   show profile generations
@@ -79,25 +79,29 @@ apps:
     printf 'Action [Enter=install]: '
     IFS= read -r action || action=''
     case "${action:-1}" in
-        1 | install) ./scripts/ember profile install ;;
-        2 | list) ./scripts/ember profile list ;;
-        3 | history) ./scripts/ember profile history ;;
+        1 | install) ./scripts/yggdrasil profile install ;;
+        2 | list) ./scripts/yggdrasil profile list ;;
+        3 | history) ./scripts/yggdrasil profile history ;;
         4 | rollback)
-            ./scripts/ember profile history
+            ./scripts/yggdrasil profile history
             printf 'Generation to restore [Enter=previous]: '
             IFS= read -r generation || generation=''
             if [ -n "$generation" ]; then
-                ./scripts/ember profile rollback "$generation"
+                ./scripts/yggdrasil profile rollback "$generation"
             else
-                ./scripts/ember profile rollback
+                ./scripts/yggdrasil profile rollback
             fi
             ;;
-        5 | build) ./scripts/ember software-build ;;
+        5 | build) ./scripts/yggdrasil software-build ;;
         *)
             echo "Unknown action: $action" >&2
             exit 2
             ;;
     esac
+
+# Install or update Codex alone from nixos-unstable.
+codex:
+    ./scripts/yggdrasil profile codex
 
 # Mihomo proxy: status, on, off, check, or import a subscription file.
 vpn:
@@ -120,10 +124,10 @@ vpn:
     printf 'Action [Enter=status]: '
     IFS= read -r action || action=''
     case "${action:-1}" in
-        1 | status) ./scripts/ember proxy status ;;
-        2 | on) ./scripts/ember proxy on ;;
-        3 | off) ./scripts/ember proxy off ;;
-        4 | check) ./scripts/ember proxy check ;;
+        1 | status) ./scripts/yggdrasil proxy status ;;
+        2 | on) ./scripts/yggdrasil proxy on ;;
+        3 | off) ./scripts/yggdrasil proxy off ;;
+        4 | check) ./scripts/yggdrasil proxy check ;;
         5 | import)
             printf 'Provider YAML path: '
             IFS= read -r provider || provider=''
@@ -131,9 +135,9 @@ vpn:
                 echo 'No file given; nothing imported.' >&2
                 exit 2
             fi
-            ./scripts/ember proxy import "$provider"
+            ./scripts/yggdrasil proxy import "$provider"
             ;;
-        6 | nodes) ./scripts/ember proxy nodes ;;
+        6 | nodes) ./scripts/yggdrasil proxy nodes ;;
         7 | select)
             printf 'Node name: '
             IFS= read -r node || node=''
@@ -141,7 +145,7 @@ vpn:
                 echo 'No node given; selection unchanged.' >&2
                 exit 2
             fi
-            ./scripts/ember proxy select "$node"
+            ./scripts/yggdrasil proxy select "$node"
             ;;
         *)
             echo "Unknown action: $action" >&2

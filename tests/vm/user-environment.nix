@@ -5,9 +5,9 @@
 }:
 let
   softwarePackages = builtins.attrValues (import ../../software/package-set.nix { inherit pkgs; });
-  profileHelper = pkgs.runCommand "ember-profile-helper-fixture" { } ''
+  profileHelper = pkgs.runCommand "yggdrasil-profile-helper-fixture" { } ''
     mkdir -p $out/scripts
-    cp ${../../scripts/ember} $out/scripts/ember
+    cp ${../../scripts/yggdrasil} $out/scripts/yggdrasil
     cp -r ${../../software} $out/software
     cp ${../../justfile} $out/justfile
   '';
@@ -76,9 +76,7 @@ let
         t.assertIn("HIST=/home/wallyhao/.local/state/zsh/history", shell_state)
         t.assertIn("y: function", shell_state)
         t.assertIn("compinit: function", shell_state)
-        # The profile is not installed yet, so fzf integration must be skipped
-        # rather than failing shell startup.
-        t.assertNotIn("fzf-tab-complete: function", shell_state)
+        t.assertIn("fzf-tab-complete: function", shell_state)
 
     with subtest("Nixvim opens, changes and saves a file without network"):
         as_user("sh -c 'echo hello > /home/wallyhao/Documents/nvim-test.txt'")
@@ -92,7 +90,8 @@ let
         machine.succeed("runuser -u wallyhao -- test -x /etc/profiles/per-user/wallyhao/bin/vim")
 
     with subtest("user profile is installed by the target user, not HM or root"):
-        machine.fail("test -e ${profilePath}/bin/yazi")
+        machine.fail("test -e ${profilePath}/manifest.json")
+        as_user("for cmd in yazi git grim slurp satty zen-beta jq; do command -v $cmd || exit 1; done")
         machine.succeed("findmnt /nix/store --types overlay")
         machine.succeed("test -d /nix/store/.links")
         machine.succeed("systemctl is-active nix-daemon.socket")
@@ -105,27 +104,32 @@ let
             machine.succeed(f"stat -c '%U' {profilePath}").strip(),
             "wallyhao",
         )
-        as_user("${profilePath}/bin/git --version")
-        as_user("${profilePath}/bin/yazi --version")
-        as_user("${profilePath}/bin/eza --version")
+        as_user("git --version")
+        as_user("yazi --version")
+        as_user("eza --version")
         manifest = as_user(f"nix profile list --profile {profilePath} --json")
         t.assertNotIn('"workstation"', manifest)
-        for package in ["gh", "git", "jq", "omp", "zen"]:
+        for package in ["nodejs_24", "pnpm"]:
             t.assertIn('"{}"'.format(package), manifest)
-        t.assertRegex(as_user("${profilePath}/bin/omp --version"), r"(?<!\d)\d+\.\d+\.\d+(?!\d)")
-        omp_help_first = as_user("${profilePath}/bin/omp --help").strip().splitlines()[:1]
+        for package in ["uv", "omp"]:
+            t.assertNotIn('"{}"'.format(package), manifest)
+        as_user("test -x /etc/profiles/per-user/wallyhao/bin/omp")
+        as_user("test -x /etc/profiles/per-user/wallyhao/bin/uv")
+        t.assertRegex(as_user("omp --version"), r"(?<!\d)\d+\.\d+\.\d+(?!\d)")
+        omp_help_first = as_user("omp --help").strip().splitlines()[:1]
         t.assertTrue(omp_help_first and omp_help_first[0].strip())
+        as_user("uv --version")
         as_user("printf 'startup:\\n  quiet: true\\n' > /home/wallyhao/.omp/agent/config.yml")
 
         shell_state = as_user(
             "zsh -lic 'command -v yazi; command -v git; command -v eza; "
             "print -r -- \"YFUNC=$(whence -w y)\"'"
         )
-        t.assertIn("${profilePath}/bin/yazi", shell_state)
-        t.assertIn("${profilePath}/bin/git", shell_state)
+        t.assertNotIn("${profilePath}/bin/yazi", shell_state)
+        t.assertNotIn("${profilePath}/bin/git", shell_state)
         t.assertIn("YFUNC=y: function", shell_state)
 
-    with subtest("eza and fzf integrations activate once the profile exists"):
+    with subtest("eza and fzf shell integrations work"):
         shell_state = as_user(
             "zsh -lic 'whence -w ll; whence -w fzf-tab-complete; "
             "print -r -- \"EZA=''${EZA_COLORS%%:*}\"; "
@@ -137,19 +141,19 @@ let
         t.assertIn("--height=45%", shell_state)
 
         as_user(
-            "mkdir -p '/tmp/ember-eza/a/b' '/tmp/ember-eza/dir with space' "
-            "&& touch /tmp/ember-eza/a/file"
+            "mkdir -p '/tmp/yggdrasil-eza/a/b' '/tmp/yggdrasil-eza/dir with space' "
+            "&& touch /tmp/yggdrasil-eza/a/file"
         )
-        one = as_user("zsh -lic 'cd /tmp/ember-eza && ll 1'")
+        one = as_user("zsh -lic 'cd /tmp/yggdrasil-eza && ll 1'")
         t.assertIn("a", one)
         t.assertNotIn("b", one)
-        two = as_user("zsh -lic 'cd /tmp/ember-eza && ll 2'")
+        two = as_user("zsh -lic 'cd /tmp/yggdrasil-eza && ll 2'")
         t.assertIn("b", two)
-        spaced = as_user("zsh -lic \"ll 2 '/tmp/ember-eza/dir with space'\"")
+        spaced = as_user("zsh -lic \"ll 2 '/tmp/yggdrasil-eza/dir with space'\"")
         t.assertIn("dir with space", spaced)
 
         colored = as_user(
-            "env -u NO_COLOR TERM=xterm-256color script -qec \"zsh -lic 'cd /tmp/ember-eza && ll 2'\" /dev/null"
+            "env -u NO_COLOR TERM=xterm-256color script -qec \"zsh -lic 'cd /tmp/yggdrasil-eza && ll 2'\" /dev/null"
         )
         # base0D directory colour reaches a real pty through EZA_COLORS.
         t.assertIn("38;2;140;144;194", colored)
@@ -160,11 +164,11 @@ let
         )
         t.assertIn("PWD=/tmp", canceled)
 
-    with subtest("independent desktop configs use Folio geometry and Emberlight"):
+    with subtest("independent desktop configs use Folio geometry and Mulberry"):
         config = machine.succeed("cat /home/wallyhao/.config/fcitx5/conf/classicui.conf")
-        t.assertIn("Theme=emberlight", config)
+        t.assertIn("Theme=yggdrasil", config)
         t.assertIn("Mono GB 18", config)
-        theme = machine.succeed("cat /home/wallyhao/.local/share/fcitx5/themes/emberlight/theme.conf")
+        theme = machine.succeed("cat /home/wallyhao/.local/share/fcitx5/themes/yggdrasil/theme.conf")
         t.assertIn("FullWidthHighlight=False", theme)
         t.assertIn("HighlightBackgroundColor=#00000000", theme)
         t.assertIn("max-history=0", machine.succeed("cat /home/wallyhao/.config/mako/config"))
@@ -176,13 +180,13 @@ let
         # profile generations may keep the history fixture alive during GC.
         for name in ("history", "garbage"):
             as_user(
-                f"sh -c \"mkdir -p /home/wallyhao/Downloads/ember-{name}/bin; "
-                f"printf '#!/bin/sh\\necho ember-{name}\\n' "
-                f"> /home/wallyhao/Downloads/ember-{name}/bin/ember-{name}; "
-                f"chmod +x /home/wallyhao/Downloads/ember-{name}/bin/ember-{name}\""
+                f"sh -c \"mkdir -p /home/wallyhao/Downloads/yggdrasil-{name}/bin; "
+                f"printf '#!/bin/sh\\necho yggdrasil-{name}\\n' "
+                f"> /home/wallyhao/Downloads/yggdrasil-{name}/bin/yggdrasil-{name}; "
+                f"chmod +x /home/wallyhao/Downloads/yggdrasil-{name}/bin/yggdrasil-{name}\""
             )
-        historical = as_user("nix store add-path /home/wallyhao/Downloads/ember-history").strip()
-        garbage = as_user("nix store add-path /home/wallyhao/Downloads/ember-garbage").strip()
+        historical = as_user("nix store add-path /home/wallyhao/Downloads/yggdrasil-history").strip()
+        garbage = as_user("nix store add-path /home/wallyhao/Downloads/yggdrasil-garbage").strip()
         installed_generation = as_user(f"readlink -f {profilePath}").strip()
         generation_count = int(
             as_user(
@@ -205,23 +209,23 @@ let
             ),
             generation_count + 1,
         )
-        as_user(f"test -e {profilePath}/bin/ember-history")
+        as_user(f"test -e {profilePath}/bin/yggdrasil-history")
         as_user(f"nix profile rollback --profile {profilePath}")
         t.assertEqual(as_user(f"readlink -f {profilePath}").strip(), installed_generation)
         as_user(f"nix profile history --profile {profilePath}")
-        machine.fail(f"test -e {profilePath}/bin/ember-history")
-        as_user("${profilePath}/bin/yazi --version")
-        as_user(f"{history_generation}/bin/ember-history")
+        machine.fail(f"test -e {profilePath}/bin/yggdrasil-history")
+        as_user("yazi --version")
+        as_user(f"{history_generation}/bin/yggdrasil-history")
 
     with subtest("guest GC retains native profile history and collects unrooted garbage"):
         machine.succeed("findmnt /nix/.ro-store -no OPTIONS | grep -w ro")
         machine.succeed("nix-store --gc")
         machine.fail(f"test -e {garbage}")
-        as_user("${profilePath}/bin/yazi --version")
-        t.assertEqual(as_user(f"{history_generation}/bin/ember-history").strip(), "ember-history")
+        as_user("yazi --version")
+        t.assertEqual(as_user(f"{history_generation}/bin/yggdrasil-history").strip(), "yggdrasil-history")
 
     with subtest("Zsh history survives HM reactivation and reboot"):
-        marker = "ember-history-marker"
+        marker = "yggdrasil-history-marker"
         as_user(f"zsh -lic 'print -s -- {marker}; fc -AI'")
         machine.succeed(
             f"grep -q {marker} /home/wallyhao/.local/state/zsh/history"
@@ -236,9 +240,9 @@ let
             machine.succeed("stat -c '%U %a' /home/wallyhao/.local/state/zsh").strip(),
             "wallyhao 700",
         )
-        as_user("${profilePath}/bin/yazi --version")
-        as_user(f"{history_generation}/bin/ember-history")
-        t.assertRegex(as_user("${profilePath}/bin/omp --version"), r"(?<!\d)\d+\.\d+\.\d+(?!\d)")
+        as_user("yazi --version")
+        as_user(f"{history_generation}/bin/yggdrasil-history")
+        t.assertRegex(as_user("omp --version"), r"(?<!\d)\d+\.\d+\.\d+(?!\d)")
         as_user("grep -q 'quiet: true' /home/wallyhao/.omp/agent/config.yml")
         as_user(f"nix profile history --profile {profilePath}")
         as_user("timeout 30 nvim --headless /home/wallyhao/Documents/nvim-test.txt +undo +wq")
@@ -253,7 +257,7 @@ import ./common.nix {
     pkgs
     inventory
     ;
-  name = "ember-vm-user-environment";
+  name = "yggdrasil-vm-user-environment";
   testTimeout = 1200;
   inherit extraTestScript;
   extraSystemConfig =

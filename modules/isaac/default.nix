@@ -12,13 +12,13 @@ let
   packages = import ./src/package.nix { inherit pkgs lib; };
 in
 {
-  options.ember.isaac.enable = lib.mkOption {
+  options.yggdrasil.isaac.enable = lib.mkOption {
     type = lib.types.bool;
-    default = osConfig.ember.isaac.enable or false;
+    default = osConfig.yggdrasil.isaac.enable or false;
     description = "Install the Isaac Sim / Isaac Lab environment and launchers.";
   };
 
-  config = lib.mkIf config.ember.isaac.enable {
+  config = lib.mkIf config.yggdrasil.isaac.enable {
     home.packages = builtins.attrValues packages;
     xdg.configFile."isaac/profile.json".source = ./src/versions.json;
   };

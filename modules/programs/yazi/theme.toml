@@ -1,0 +1,180 @@
+[app]
+overall = { bg = "@base00@" }
+
+[mgr]
+cwd = { fg = "@base0D@" }
+find_keyword = { fg = "@base0A@", bold = true, underline = true }
+find_position = { fg = "@base0E@", bold = true }
+symlink_target = { fg = "@base0C@", italic = true }
+
+marker_copied = { fg = "@base0B@", bg = "@base0B@" }
+marker_cut = { fg = "@base08@", bg = "@base08@" }
+marker_marked = { fg = "@base0C@", bg = "@base0C@" }
+marker_selected = { fg = "@base0A@", bg = "@base0A@" }
+marker_symbol = "│"
+
+count_copied = { fg = "@base00@", bg = "@base0B@" }
+count_cut = { fg = "@base00@", bg = "@base08@" }
+count_selected = { fg = "@base00@", bg = "@base0A@" }
+
+border_symbol = "│"
+border_style = { fg = "@base03@" }
+
+[tabs]
+active = { fg = "@base00@", bg = "@base0D@", bold = true }
+inactive = { fg = "@base0D@", bg = "@base02@" }
+
+[mode]
+normal_main = { fg = "@base00@", bg = "@base0D@", bold = true }
+normal_alt = { fg = "@base0D@", bg = "@base02@" }
+select_main = { fg = "@base00@", bg = "@base08@", bold = true }
+select_alt = { fg = "@base08@", bg = "@base02@" }
+unset_main = { fg = "@base00@", bg = "@base09@", bold = true }
+unset_alt = { fg = "@base09@", bg = "@base02@" }
+
+[indicator]
+parent = { fg = "@base03@", reversed = true }
+current = { fg = "@base0D@", reversed = true }
+preview = { fg = "@base0C@", underline = true }
+
+[status]
+overall = { fg = "@base05@", bg = "@base01@" }
+perm_sep = { fg = "@base03@" }
+perm_type = { fg = "@base0D@" }
+perm_read = { fg = "@base0A@" }
+perm_write = { fg = "@base08@" }
+perm_exec = { fg = "@base0B@" }
+progress_label = { fg = "@base06@", bold = true }
+progress_normal = { fg = "@base00@", bg = "@base0B@" }
+progress_error = { fg = "@base00@", bg = "@base08@" }
+
+[which]
+border = { fg = "@base08@" }
+mask = { fg = "@base03@" }
+cand = { fg = "@base0C@", bold = true }
+rest = { fg = "@base04@" }
+desc = { fg = "@base0E@" }
+separator_style = { fg = "@base03@" }
+
+[confirm]
+border = { fg = "@base08@" }
+title = { fg = "@base0D@", bold = true }
+body = { fg = "@base05@" }
+list = { fg = "@base05@" }
+btn_yes = { fg = "@base00@", bg = "@base0B@", bold = true }
+btn_no = { fg = "@base08@", bold = true }
+
+[spot]
+border = { fg = "@base08@" }
+title = { fg = "@base0D@", bold = true }
+tbl_col = { fg = "@base0D@" }
+tbl_cell = { fg = "@base0A@", reversed = true }
+
+[notify]
+title_info = { fg = "@base0B@" }
+title_warn = { fg = "@base0A@" }
+title_error = { fg = "@base08@" }
+
+[pick]
+border = { fg = "@base08@" }
+active = { fg = "@base0A@", bold = true }
+inactive = { fg = "@base05@" }
+
+[input]
+border = { fg = "@base08@" }
+title = { fg = "@base0D@" }
+value = { fg = "@base05@" }
+selected = { fg = "@base00@", bg = "@base0A@" }
+
+[cmp]
+border = { fg = "@base08@" }
+active = { fg = "@base00@", bg = "@base0A@" }
+inactive = { fg = "@base05@" }
+
+[tasks]
+border = { fg = "@base08@" }
+title = { fg = "@base0D@" }
+hovered = { fg = "@base0A@", bold = true }
+
+[help]
+border = { fg = "@base08@" }
+chord = { fg = "@base0C@" }
+action = { fg = "@base05@" }
+hovered = { fg = "@base0A@", bold = true }
+
+[filetype]
+rules = [
+  { mime = "**/image/*", fg = "@base0A@" },
+  { mime = "**/{audio,video}/*", fg = "@base0E@" },
+  { mime = "**/application/{zip,rar,7z*,tar,gzip,xz,zstd,bzip*,lzma,compress,archive,cpio,arj,xar,ms-cab*}", fg = "@base08@" },
+  { mime = "**/application/{pdf,doc,rtf}", fg = "@base0C@" },
+  { mime = "vfs/{absent,stale}", fg = "@base03@" },
+  { url = "*", is = "orphan", bg = "@base08@" },
+  { url = "*", is = "exec", fg = "@base0B@" },
+  { url = "*", is = "dummy", bg = "@base08@" },
+  { url = "*/", is = "dummy", bg = "@base08@" },
+  { url = "*/", fg = "@base0D@" },
+]
+
+# Replacing the maps rather than prepending keeps every icon on the
+# palette; the conditions below provide the fallback glyphs.
+[icon]
+globs = []
+dirs = []
+files = []
+exts = [
+  { name = "nix", text = "\uf313", fg = "@base0D@" },
+  { name = "rs", text = "\ue7a8", fg = "@base09@" },
+  { name = "js", text = "\ue74e", fg = "@base0A@" },
+  { name = "mjs", text = "\ue74e", fg = "@base0A@" },
+  { name = "cjs", text = "\ue74e", fg = "@base0A@" },
+  { name = "ts", text = "\ue628", fg = "@base0D@" },
+  { name = "tsx", text = "\ue7ba", fg = "@base0D@" },
+  { name = "jsx", text = "\ue7ba", fg = "@base0A@" },
+  { name = "py", text = "\ue73c", fg = "@base0A@" },
+  { name = "lua", text = "\ue620", fg = "@base0D@" },
+  { name = "go", text = "\ue627", fg = "@base0C@" },
+  { name = "c", text = "\ue61e", fg = "@base0D@" },
+  { name = "h", text = "\uf0fd", fg = "@base0D@" },
+  { name = "cpp", text = "\ue61d", fg = "@base0D@" },
+  { name = "hpp", text = "\uf0fd", fg = "@base0D@" },
+  { name = "json", text = "\ue60b", fg = "@base0A@" },
+  { name = "toml", text = "\ue6b2", fg = "@base09@" },
+  { name = "yaml", text = "\ue6b2", fg = "@base0C@" },
+  { name = "yml", text = "\ue6b2", fg = "@base0C@" },
+  { name = "md", text = "\ue609", fg = "@base05@" },
+  { name = "sh", text = "\uf489", fg = "@base0B@" },
+  { name = "bash", text = "\uf489", fg = "@base0B@" },
+  { name = "zsh", text = "\uf489", fg = "@base0B@" },
+  { name = "fish", text = "\uf489", fg = "@base0B@" },
+  { name = "png", text = "\uf1c5", fg = "@base0E@" },
+  { name = "jpg", text = "\uf1c5", fg = "@base0E@" },
+  { name = "jpeg", text = "\uf1c5", fg = "@base0E@" },
+  { name = "gif", text = "\uf1c5", fg = "@base0E@" },
+  { name = "webp", text = "\uf1c5", fg = "@base0E@" },
+  { name = "svg", text = "\uf1c5", fg = "@base0E@" },
+  { name = "mp3", text = "\uf1c7", fg = "@base0C@" },
+  { name = "flac", text = "\uf1c7", fg = "@base0C@" },
+  { name = "wav", text = "\uf1c7", fg = "@base0C@" },
+  { name = "mp4", text = "\uf1c8", fg = "@base0C@" },
+  { name = "mkv", text = "\uf1c8", fg = "@base0C@" },
+  { name = "webm", text = "\uf1c8", fg = "@base0C@" },
+  { name = "zip", text = "\uf410", fg = "@base08@" },
+  { name = "tar", text = "\uf410", fg = "@base08@" },
+  { name = "gz", text = "\uf410", fg = "@base08@" },
+  { name = "xz", text = "\uf410", fg = "@base08@" },
+  { name = "zst", text = "\uf410", fg = "@base08@" },
+  { name = "7z", text = "\uf410", fg = "@base08@" },
+  { name = "pdf", text = "\uf1c1", fg = "@base08@" },
+  { name = "doc", text = "\uf1c2", fg = "@base0D@" },
+  { name = "docx", text = "\uf1c2", fg = "@base0D@" },
+]
+conds = [
+  { if = "dir", text = "\uf07b", fg = "@base0D@" },
+  { if = "orphan", text = "\uf127", fg = "@base08@" },
+  { if = "link", text = "\uf0c1", fg = "@base0C@" },
+  { if = "exec", text = "\uf120", fg = "@base0B@" },
+  { if = "hidden", text = "\uf15b", fg = "@base04@" },
+  { if = "block | char | fifo | sock", text = "\uf15b", fg = "@base03@" },
+  { if = "!dir", text = "\uf15b", fg = "@base05@" },
+]

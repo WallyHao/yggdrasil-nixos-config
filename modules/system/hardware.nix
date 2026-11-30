@@ -6,7 +6,7 @@
   ...
 }:
 {
-  options.ember.hardware = {
+  options.yggdrasil.hardware = {
     ignoreDrmDevice = lib.mkOption {
       type = lib.types.nullOr lib.types.str;
       default = null;
@@ -32,8 +32,8 @@
   };
 
   config = {
-    boot.kernelModules = lib.optional (config.ember.hardware.kvmModule != null) (
-      config.ember.hardware.kvmModule
+    boot.kernelModules = lib.optional (config.yggdrasil.hardware.kvmModule != null) (
+      config.yggdrasil.hardware.kvmModule
     );
   };
 }

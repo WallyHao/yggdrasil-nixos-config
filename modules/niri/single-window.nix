@@ -16,7 +16,7 @@ let
   };
 in
 {
-  config = lib.mkIf config.ember.desktop.enable {
+  config = lib.mkIf config.yggdrasil.desktop.enable {
     systemd.user.services.niri-single-window-width = {
       Unit = {
         Description = "Expand the only window on the focused Niri workspace to full width";
@@ -31,7 +31,7 @@ in
       Install.WantedBy = [ "niri.service" ];
     };
 
-    home.activation.emberNiriSingleWindow = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+    home.activation.yggdrasilNiriSingleWindow = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
       if ${pkgs.systemd}/bin/systemctl --user is-active --quiet niri.service; then
         ${pkgs.systemd}/bin/systemctl --user daemon-reload || true
         ${pkgs.systemd}/bin/systemctl --user start --no-block niri-single-window-width.service || true

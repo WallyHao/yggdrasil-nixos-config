@@ -159,7 +159,7 @@ index c7379f2..2be0532 100644
 +        } else {
 +            make_tile(&config.power_battery_icon, "Power / Battery", "Open Power details")
 +        };
-+        let proxy = make_tile("wifi-manager-lock-symbolic", "Proxy", "Manage the Ember proxy");
++        let proxy = make_tile("wifi-manager-lock-symbolic", "Proxy", "Manage the Yggdrasil proxy");
          let system = make_tile(&config.system_icon, "System", "Open System details");
  
          // The quick controls below this grid own display actions directly.
@@ -250,7 +250,7 @@ index 0000000..b739df5
 --- /dev/null
 +++ b/src/ui/proxy.rs
 @@ -0,0 +1,250 @@
-+//! UI for the bounded Ember proxy helper.
++//! UI for the bounded Yggdrasil proxy helper.
 +
 +use std::cell::{Cell, RefCell};
 +use std::rc::Rc;
@@ -569,7 +569,7 @@ index 8e9036e..23af093 100644
  
      // ── Home page ────────────────────────────────────────────────────
 -    let home = home::HomeWidgets::new(&config);
-+    let proxy_helper = std::env::var("EMBER_PROXY_PANEL").ok().filter(|_| config.compact);
++    let proxy_helper = std::env::var("YGGDRASIL_PROXY_PANEL").ok().filter(|_| config.compact);
 +    let home = home::HomeWidgets::new(&config, proxy_helper.is_some());
      let home_page = GtkBox::new(Orientation::Vertical, 0);
      home_page.add_css_class("cc-page");

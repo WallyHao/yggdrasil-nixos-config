@@ -1,7 +1,7 @@
 # Gaming
 
-Status: enabled on this host. `hosts/ember/default.nix` sets
-`ember.gaming.enable = true`, so Steam, GE-Proton and the rest of the stack are
+Status: enabled on this host. `hosts/huginn/default.nix` sets
+`yggdrasil.gaming.enable = true`, so Steam, GE-Proton and the rest of the stack are
 part of the system closure. The stack is wired into the real system assembly and
 the eval contracts; VM checks disable it because they have no real GPU, and no
 frame rate, temperature or battery result has been measured.
@@ -9,12 +9,12 @@ frame rate, temperature or battery result has been measured.
 To turn it off:
 
 ```nix
-# hosts/ember/default.nix
-ember.gaming.enable = false;
+# hosts/huginn/default.nix
+yggdrasil.gaming.enable = false;
 ```
 
 ```sh
-sudo nixos-rebuild switch --flake /persist/home/wallyhao/Workspace/ember-nixos-config#ember
+sudo nixos-rebuild switch --flake /persist/home/wallyhao/Workspace/yggdrasil-nixos-config#huginn
 ```
 
 Turning it back on re-adds the Steam/GE-Proton closure; the next rebuild after
@@ -40,19 +40,19 @@ that `programs.steam` wires up. Do not add `steam` to
 
 ## Hybrid graphics
 
-This section applies to `ember`, the Intel/NVIDIA laptop. Its Intel iGPU
+This section applies to `huginn`, the Intel/NVIDIA laptop. Its Intel iGPU
 remains the display GPU; the RTX 4060 is a PRIME offload device, so a game
 that is not told to use it renders on the iGPU.
 
-`forge` currently uses the same layout: the monitor is connected to the
+`mjolnir` currently uses the same layout: the monitor is connected to the
 motherboard DP output, so the AMD iGPU drives the display and the RTX 3090 is
-the PRIME offload and compute device. `hosts/forge/hardware.nix` declares the
-AMD/NVIDIA bus IDs and `ember.gaming.nvidiaOffload = true` supplies the offload
+the PRIME offload and compute device. `hosts/mjolnir/hardware.nix` declares the
+AMD/NVIDIA bus IDs and `yggdrasil.gaming.nvidiaOffload = true` supplies the offload
 variables and the `nvidia-offload` wrapper. If the monitor is moved to an RTX
 3090 output, remove the PRIME block and set `nvidiaOffload = false` so Steam
 uses the primary GPU directly.
 
-Two supported ways to put a game on the RTX 4060 on `ember`:
+Two supported ways to put a game on the RTX 4060 on `huginn`:
 
 ```sh
 # Whole Steam session on the dGPU. Every game launched from this Steam
@@ -71,13 +71,13 @@ __NV_PRIME_RENDER_OFFLOAD=1 __NV_PRIME_RENDER_OFFLOAD_PROVIDER=NVIDIA-G0 __GLX_V
 The second form is the default recommendation for battery life: only the game
 wakes the dGPU. `nvidia-offload` is provided by
 `hardware.nvidia.prime.offload.enableOffloadCmd` in `modules/gaming.nix` when
-`ember.gaming.nvidiaOffload` is enabled for the host, and GameMode/MangoHud are
+`yggdrasil.gaming.nvidiaOffload` is enabled for the host, and GameMode/MangoHud are
 also installed into Steam's FHS runtime through
 `programs.steam.extraPackages`.
 
 Gamescope's system wrapper exports the same four offload variables only when
-the host enables `ember.gaming.nvidiaOffload`, so a game launched through
-gamescope on `ember` does not need an additional `nvidia-offload`.
+the host enables `yggdrasil.gaming.nvidiaOffload`, so a game launched through
+gamescope on `huginn` does not need an additional `nvidia-offload`.
 
 ## Steam setup
 

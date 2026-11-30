@@ -5,7 +5,7 @@
   ...
 }:
 let
-  c = config.ember.appearance.colors;
+  c = config.yggdrasil.appearance.colors;
   stylix = config.lib.stylix.colors;
 
   # eza accepts 24-bit values as 38;2;R;G;B; the decimal components come from
@@ -67,11 +67,9 @@ let
   ];
 in
 {
-  config = lib.mkIf config.ember.desktop.enable {
+  config = lib.mkIf config.yggdrasil.desktop.enable {
     programs.zsh.initContent = ''
-      # eza/fzf/fd/zoxide belong to the independent profile. When a command is
-      # absent, skip the integration and leave the shell usable; never install
-      # packages from shell startup.
+      # Skip unavailable commands so the shell also works in a minimal environment.
       #
       # NixOS /etc/zshrc defines ls/l/ll aliases before this file is parsed.
       # Alias expansion happens while zsh parses the compound `if` below, so

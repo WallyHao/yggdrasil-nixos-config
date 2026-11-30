@@ -1,8 +1,8 @@
-/* Keep internal pages on the Emberlight background. */
+/* Keep internal pages on the Yggdrasil background. */
 @-moz-document url("about:newtab"), url("about:home"), url("about:privatebrowsing") {
   :root,
   body {
-    background: #120b13 !important;
-    color: #dcc9d2 !important;
+    background: @base00@ !important;
+    color: @base05@ !important;
   }
 }

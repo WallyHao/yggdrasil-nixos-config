@@ -1,5 +1,6 @@
 {
   lib,
+  allowedUnfree ? [ ],
 }:
 {
   # Keep unfree admission explicit: hardware drivers plus applications the
@@ -18,6 +19,6 @@
         "steam"
         "steam-unwrapped"
       ]
-      ++ (import ./selection/user-packages.nix).allowedUnfree
+      ++ allowedUnfree
     );
 }

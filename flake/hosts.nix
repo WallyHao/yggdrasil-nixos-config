@@ -5,7 +5,7 @@
 }:
 let
   inventory = import ../inventory;
-  evaluated = import ../lib/eval-inventory.nix {
+  evaluated = import ../inventory/schema.nix {
     inherit lib inventory;
   };
   mkHost = import ../lib/mk-host.nix;
@@ -37,23 +37,23 @@ in
 {
   flake = {
     nixosConfigurations =
-      configurations // lib.optionalAttrs (configurations ? ember) { hearth = configurations.ember; };
+      configurations // lib.optionalAttrs (configurations ? huginn) { hearth = configurations.huginn; };
 
-    nixosModules = lib.optionalAttrs (evaluated.hosts ? ember) {
-      emberLaptop = {
-        imports = portableModules "ember";
+    nixosModules = lib.optionalAttrs (evaluated.hosts ? huginn) {
+      huginn = {
+        imports = portableModules "huginn";
       };
       hearthLaptop = {
-        imports = portableModules "ember";
+        imports = portableModules "huginn";
       };
     };
 
     lib = {
       inherit deployments;
     }
-    // lib.optionalAttrs (deployments ? ember) {
-      ember.deployment = deployments.ember;
-      hearth.deployment = deployments.ember;
+    // lib.optionalAttrs (deployments ? huginn) {
+      yggdrasil.deployment = deployments.huginn;
+      hearth.deployment = deployments.huginn;
     };
   };
 }

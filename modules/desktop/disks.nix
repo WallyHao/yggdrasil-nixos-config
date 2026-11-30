@@ -4,7 +4,7 @@
   ...
 }:
 {
-  config = lib.mkIf config.ember.desktop.enable {
+  config = lib.mkIf config.yggdrasil.desktop.enable {
     # Mount filesystems as soon as udisks2 reports them and clean up their
     # mountpoints when the device disappears. Removable drives (USB, SD) mount
     # without a prompt under /run/media/wallyhao/<label>; the fstab-managed

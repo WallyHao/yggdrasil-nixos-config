@@ -5,7 +5,7 @@
   ...
 }:
 {
-  config = lib.mkIf config.ember.desktop.enable {
+  config = lib.mkIf config.yggdrasil.desktop.enable {
     fonts.packages = [
       (import ../../packages/lxgw-wenkai-gb.nix { inherit pkgs; })
       pkgs.nerd-fonts.symbols-only

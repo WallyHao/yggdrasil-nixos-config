@@ -5,7 +5,7 @@
   ...
 }:
 {
-  config = lib.mkIf config.ember.desktop.enable {
+  config = lib.mkIf config.yggdrasil.desktop.enable {
     home.pointerCursor = {
       enable = true;
       package = pkgs.bibata-cursors;

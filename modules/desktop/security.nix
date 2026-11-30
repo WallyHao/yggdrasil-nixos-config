@@ -6,41 +6,41 @@
 }:
 let
   lock = pkgs.writeShellApplication {
-    name = "ember-lock-start";
+    name = "yggdrasil-lock-start";
     runtimeInputs = [
       pkgs.systemd
       pkgs.wl-clipboard
       pkgs.swaylock
     ];
     text = ''
-      systemctl --user stop ember-clipboard-watch.service wl-clip-persist.service
+      systemctl --user stop yggdrasil-clipboard-watch.service wl-clip-persist.service
       wl-copy --clear || true
       if ! swaylock --daemonize; then
-        systemctl --user start ember-clipboard-watch.service wl-clip-persist.service
+        systemctl --user start yggdrasil-clipboard-watch.service wl-clip-persist.service
         exit 1
       fi
     '';
   };
   resumeClipboard = pkgs.writeShellApplication {
-    name = "ember-lock-finished";
+    name = "yggdrasil-lock-finished";
     runtimeInputs = [ pkgs.systemd ];
     text = ''
       if systemctl --user is-active --quiet graphical-session.target; then
-        systemctl --user start ember-clipboard-watch.service wl-clip-persist.service
+        systemctl --user start yggdrasil-clipboard-watch.service wl-clip-persist.service
       fi
     '';
   };
 in
 {
-  config = lib.mkIf config.ember.desktop.enable {
+  config = lib.mkIf config.yggdrasil.desktop.enable {
     programs.swaylock.enable = true;
     services.swayidle = {
       enable = true;
-      events.before-sleep = "${pkgs.systemd}/bin/systemctl --user start ember-lock.service";
+      events.before-sleep = "${pkgs.systemd}/bin/systemctl --user start yggdrasil-lock.service";
       timeouts = [
         {
           timeout = 300;
-          command = "${pkgs.systemd}/bin/systemctl --user start ember-lock.service";
+          command = "${pkgs.systemd}/bin/systemctl --user start yggdrasil-lock.service";
         }
         {
           timeout = 600;
@@ -49,21 +49,21 @@ in
         }
       ];
     };
-    systemd.user.services.ember-lock = {
+    systemd.user.services.yggdrasil-lock = {
       Unit = {
-        Description = "Ember screen lock";
+        Description = "Yggdrasil screen lock";
         PartOf = [ "graphical-session.target" ];
       };
       Service = {
         Type = "forking";
-        ExecStart = "${lock}/bin/ember-lock-start";
-        ExecStopPost = "${resumeClipboard}/bin/ember-lock-finished";
+        ExecStart = "${lock}/bin/yggdrasil-lock-start";
+        ExecStopPost = "${resumeClipboard}/bin/yggdrasil-lock-finished";
         TimeoutStartSec = 15;
       };
     };
-    systemd.user.services.ember-polkit = {
+    systemd.user.services.yggdrasil-polkit = {
       Unit = {
-        Description = "Ember Polkit authentication agent";
+        Description = "Yggdrasil Polkit authentication agent";
         PartOf = [ "graphical-session.target" ];
         After = [
           "graphical-session.target"

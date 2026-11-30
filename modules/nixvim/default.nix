@@ -6,20 +6,15 @@
   ...
 }:
 let
-  c = config.ember.appearance.colors;
+  c = config.yggdrasil.appearance.colors;
   state = "${config.home.homeDirectory}/.local/state";
 
   # markdown-preview.nvim serves `mkdp_markdown_css`/`mkdp_highlight_css`
   # instead of its bundled stylesheets, so each file is rebuilt as
-  # "upstream CSS + Emberlight overrides": layout keeps tracking the plugin,
+  # "upstream CSS + palette overrides": layout keeps tracking the plugin,
   # colours come from the palette.
-  paletteCss =
-    file:
-    pkgs.writeText (baseNameOf file) (
-      builtins.replaceStrings (map (key: "@${key}@") (builtins.attrNames c)) (map (key: c.${key}) (
-        builtins.attrNames c
-      )) (builtins.readFile file)
-    );
+  renderPalette = import ../../lib/render-palette.nix c;
+  paletteCss = file: pkgs.writeText (baseNameOf file) (renderPalette file);
   previewCss = pkgs.concatText "markdown-preview.css" [
     "${pkgs.vimPlugins.markdown-preview-nvim.src}/app/_static/markdown.css"
     (paletteCss ./resources/markdown-preview.css)
@@ -72,7 +67,7 @@ in
 {
   imports = [ inputs.nixvim.homeModules.nixvim ];
 
-  config = lib.mkIf config.ember.desktop.enable {
+  config = lib.mkIf config.yggdrasil.desktop.enable {
     programs.nixvim = {
       enable = true;
       nixpkgs.pkgs = pkgs;
@@ -103,7 +98,7 @@ in
           auto_start = 0;
           auto_close = 1;
           echo_preview_url = 1;
-          theme = "dark";
+          theme = config.stylix.polarity;
           markdown_css = "${previewCss}";
           highlight_css = "${previewHighlightCss}";
           preview_options = {
@@ -176,6 +171,7 @@ in
       ];
 
       opts = {
+        background = config.stylix.polarity;
         number = true;
         relativenumber = true;
         cursorline = true;

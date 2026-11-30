@@ -18,7 +18,7 @@ let
   );
   stripColors = lib.replaceStrings [ "$1" "$2" ] [ "" "" ];
   logoWidth = lib.foldl' lib.max 0 (map (line: builtins.stringLength (stripColors line)) logoLines);
-  login = config.ember.appearance.login;
+  login = config.yggdrasil.appearance.login;
   renderLogoLine =
     line:
     lib.replaceStrings [ "$1" "$2" ] [ login.logoPrimary login.logoSecondary ] (
@@ -58,12 +58,12 @@ let
   # greetd 0.10.3 cannot parse the multiline literal TOML emitted when the
   # logo is embedded in default_session.command. Keep its config single-line;
   # Bash handles the quoted, multiline greeting inside this store script.
-  greeter = pkgs.writeShellScript "ember-greeter" ''
+  greeter = pkgs.writeShellScript "yggdrasil-greeter" ''
     exec ${lib.escapeShellArgs tuigreetArgs}
   '';
 in
 {
-  config = lib.mkIf config.ember.desktop.enable {
+  config = lib.mkIf config.yggdrasil.desktop.enable {
     # 16x32 glyphs instead of the tiny default 8x16 console face.
     console = {
       packages = [ pkgs.terminus_font ];

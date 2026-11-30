@@ -6,11 +6,11 @@
   ...
 }:
 let
-  c = config.ember.appearance.colors;
+  c = config.yggdrasil.appearance.colors;
   indicator = import ../../packages/input-language.nix { inherit pkgs; };
 in
 {
-  config = lib.mkIf config.ember.desktop.enable {
+  config = lib.mkIf config.yggdrasil.desktop.enable {
     programs.waybar = {
       enable = true;
       systemd.enable = true;
@@ -27,7 +27,7 @@ in
           "clock#time"
         ];
         "custom/input-language" = {
-          exec = "${indicator}/bin/ember-input-language";
+          exec = "${indicator}/bin/yggdrasil-input-language";
           return-type = "json";
           restart-interval = 10;
           tooltip = false;
@@ -46,7 +46,7 @@ in
         };
       };
       style = ''
-        * { border: none; border-radius: 0; font-family: "${config.ember.desktop.fontFamily}"; font-size: ${toString config.ember.desktop.fontSize}px; font-weight: 700; min-height: 0; }
+        * { border: none; border-radius: 0; font-family: "${config.yggdrasil.desktop.fontFamily}"; font-size: ${toString config.yggdrasil.desktop.fontSize}px; font-weight: 700; min-height: 0; }
         window#waybar { background: transparent; color: ${c.base05}; }
         #workspaces { margin-left: 24px; }
         #workspaces button { padding: 0 4px; margin: 0; background: transparent; color: ${c.base04}; font-size: 9px; }

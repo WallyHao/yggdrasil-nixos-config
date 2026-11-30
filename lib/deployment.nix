@@ -1,6 +1,6 @@
 {
   inventory,
-  hostName ? "ember",
+  hostName ? "huginn",
 }:
 let
   host = inventory.hosts.${hostName};

@@ -5,7 +5,7 @@
   ...
 }:
 let
-  cfg = config.ember.proxy;
+  cfg = config.yggdrasil.proxy;
   state = "/var/lib/hearth-proxy";
   yaml = pkgs.formats.yaml { };
   providerHealthCheck = {
@@ -23,7 +23,7 @@ let
     ln -sfn ${pkgs.v2ray-geoip}/share/v2ray/geoip.dat ${state}/GeoIP.dat
     ln -sfn ${pkgs.v2ray-domain-list-community}/share/v2ray/geosite.dat ${state}/GeoSite.dat
   '';
-  proxyConfig = yaml.generate "ember-mihomo.yaml" {
+  proxyConfig = yaml.generate "yggdrasil-mihomo.yaml" {
     mode = "rule";
     "mixed-port" = 7890;
     "allow-lan" = false;
@@ -31,13 +31,13 @@ let
     "log-level" = "warning";
     ipv6 = true;
     "find-process-mode" = "off";
-    "external-controller-unix" = "/run/ember-proxy/controller.sock";
+    "external-controller-unix" = "/run/yggdrasil-proxy/controller.sock";
     "geodata-mode" = true;
     "geo-auto-update" = false;
     profile."store-selected" = true;
     tun = {
       enable = true;
-      device = "ember-tun";
+      device = "yggdrasil-tun";
       stack = "mixed";
       "auto-route" = true;
       "auto-redirect" = true;
@@ -137,7 +137,7 @@ let
     ];
   };
   python = pkgs.python3.withPackages (p: [ p.pyyaml ]);
-  render = pkgs.writeShellScript "ember-render-proxy" ''
+  render = pkgs.writeShellScript "yggdrasil-render-proxy" ''
     set -eu
     ${prepareData}
     if test -s ${state}/sources.yaml; then
@@ -148,14 +148,14 @@ let
     exec ${python}/bin/python3 ${./proxy-data.py} assemble ${proxyConfig} "$source" ${state}/config.yaml ${state}
   '';
   control = pkgs.writeShellApplication {
-    name = "ember-proxy-control";
+    name = "yggdrasil-proxy-control";
     text = ''
       exec ${pkgs.python3}/bin/python3 -EsB ${./proxy-control.py} \
         ${lib.getExe pkgs.curl} ${lib.getExe' config.systemd.package "systemctl"} ${state} "$@"
     '';
   };
   panel = pkgs.writeShellApplication {
-    name = "ember-proxy-panel";
+    name = "yggdrasil-proxy-panel";
     text = ''
       if [[ "$#" -eq 1 && "$1" == status ]]; then
         exec ${lib.getExe control} status
@@ -163,14 +163,14 @@ let
       exec ${config.security.wrapperDir}/pkexec --disable-internal-agent ${lib.getExe control} "$@"
     '';
   };
-  panelPolicy = pkgs.writeTextDir "share/polkit-1/actions/org.ember.proxy.policy" ''
+  panelPolicy = pkgs.writeTextDir "share/polkit-1/actions/org.yggdrasil.proxy.policy" ''
     <?xml version="1.0" encoding="UTF-8"?>
     <!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
       "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
     <policyconfig>
-      <action id="org.ember.proxy.control">
-        <description>Manage the Ember proxy</description>
-        <message>Administrator authentication is required to manage the Ember proxy</message>
+      <action id="org.yggdrasil.proxy.control">
+        <description>Manage the Yggdrasil proxy</description>
+        <message>Administrator authentication is required to manage the Yggdrasil proxy</message>
         <defaults>
           <allow_any>no</allow_any>
           <allow_inactive>no</allow_inactive>
@@ -181,7 +181,7 @@ let
     </policyconfig>
   '';
   cli = pkgs.writeShellApplication {
-    name = "ember-proxy";
+    name = "yggdrasil-proxy";
     runtimeInputs = [
       pkgs.coreutils
       pkgs.systemd
@@ -191,7 +191,7 @@ let
     text = ''
       case "''${1:-status}" in
         status)
-          systemctl --no-pager status ember-proxy.service || true
+          systemctl --no-pager status yggdrasil-proxy.service || true
           ;;
         on|off|nodes)
           exec sudo ${lib.getExe control} "$1"
@@ -202,8 +202,8 @@ let
           echo 'Proxy configuration is valid.' 
           ;;
         import)
-          test "$#" -eq 2 || { echo 'Usage: ember-proxy import /path/to/provider.yaml' >&2; exit 2; }
-          exec sudo flock /run/ember-proxy-import.lock "$0" _import "$(realpath -- "$2")"
+          test "$#" -eq 2 || { echo 'Usage: yggdrasil-proxy import /path/to/provider.yaml' >&2; exit 2; }
+          exec sudo flock /run/yggdrasil-proxy-import.lock "$0" _import "$(realpath -- "$2")"
           ;;
         _import)
           test "$(id -u)" -eq 0
@@ -229,20 +229,20 @@ let
           fi
           rm -f ${state}/sources.previous
           rm -f ${state}/disabled
-          systemctl restart ember-proxy.service
+          systemctl restart yggdrasil-proxy.service
           ;;
         select)
-          test "$#" -eq 2 || { echo 'Usage: ember-proxy select NAME' >&2; exit 2; }
+          test "$#" -eq 2 || { echo 'Usage: yggdrasil-proxy select NAME' >&2; exit 2; }
           exec sudo ${lib.getExe control} select "$2"
           ;;
-        *) echo 'Usage: ember-proxy {status|on|off|check|import FILE|nodes|select NAME}' >&2; exit 2 ;;
+        *) echo 'Usage: yggdrasil-proxy {status|on|off|check|import FILE|nodes|select NAME}' >&2; exit 2 ;;
       esac
     '';
   };
 in
 {
-  options.ember.proxy = {
-    enable = lib.mkEnableOption "Ember managed Mihomo TUN proxy" // {
+  options.yggdrasil.proxy = {
+    enable = lib.mkEnableOption "Yggdrasil managed Mihomo TUN proxy" // {
       default = true;
     };
     healthCheckUrl = lib.mkOption {
@@ -267,14 +267,14 @@ in
   config = lib.mkIf cfg.enable {
     environment.systemPackages = [
       cli
-      (pkgs.writeShellScriptBin "hearth-proxy" ''exec ${cli}/bin/ember-proxy "$@"'')
+      (pkgs.writeShellScriptBin "hearth-proxy" ''exec ${cli}/bin/yggdrasil-proxy "$@"'')
     ]
-    ++ lib.optional config.ember.desktop.enable panelPolicy;
-    security.polkit.enablePkexecWrapper = lib.mkIf config.ember.desktop.enable true;
-    environment.etc."ember/proxy-panel" = lib.mkIf config.ember.desktop.enable {
+    ++ lib.optional config.yggdrasil.desktop.enable panelPolicy;
+    security.polkit.enablePkexecWrapper = lib.mkIf config.yggdrasil.desktop.enable true;
+    environment.etc."yggdrasil/proxy-panel" = lib.mkIf config.yggdrasil.desktop.enable {
       source = lib.getExe panel;
     };
-    environment.etc."ember/mihomo.yaml".source = proxyConfig;
+    environment.etc."yggdrasil/mihomo.yaml".source = proxyConfig;
     boot.kernelModules = [ "tun" ];
     systemd.tmpfiles.rules = [ "d ${state} 0700 root root -" ];
     preservation.preserveAt."/persist".directories = [
@@ -283,7 +283,7 @@ in
         mode = "0700";
       }
     ];
-    systemd.timers.ember-proxy = {
+    systemd.timers.yggdrasil-proxy = {
       description = "Retry automatic proxy startup after the uplink becomes usable";
       wantedBy = [ "timers.target" ];
       timerConfig = {
@@ -292,8 +292,8 @@ in
         AccuracySec = "1s";
       };
     };
-    systemd.services.ember-proxy = {
-      description = "Ember automatic proxy (Mihomo TUN)";
+    systemd.services.yggdrasil-proxy = {
+      description = "Yggdrasil automatic proxy (Mihomo TUN)";
       aliases = [ "hearth-proxy.service" ];
       wants = [
         "NetworkManager.service"
@@ -324,7 +324,7 @@ in
         RestartSec = 5;
         StateDirectory = "hearth-proxy";
         StateDirectoryMode = "0700";
-        RuntimeDirectory = "ember-proxy";
+        RuntimeDirectory = "yggdrasil-proxy";
         RuntimeDirectoryMode = "0700";
         UMask = "0077";
         # Runtime errors can contain private subscription URLs; keep them out of the journal.

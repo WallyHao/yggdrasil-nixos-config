@@ -5,7 +5,7 @@
   ...
 }:
 let
-  c = config.ember.appearance.colors;
+  c = config.yggdrasil.appearance.colors;
   state = "${config.home.homeDirectory}/.local/state";
 
   # Folio's p10k resource clears most POWERLEVEL9K_* options when sourced, so
@@ -37,7 +37,7 @@ let
   );
 in
 {
-  config = lib.mkIf config.ember.desktop.enable {
+  config = lib.mkIf config.yggdrasil.desktop.enable {
     programs.zsh = {
       enable = true;
       enableCompletion = true;
@@ -75,18 +75,15 @@ in
           eval "$(zoxide init zsh)"
         fi
 
+        # Keep Up/^P on zsh's own line history. Atuin still records history
+        # and serves the CLI; Ctrl-R keeps the fuzzy search from tools.nix.
         if command -v atuin >/dev/null 2>&1; then
-          eval "$(atuin init zsh)"
+          eval "$(atuin init zsh --disable-up-arrow)"
         fi
 
         y() {
           local tmp cwd result
-          if ! command -v yazi >/dev/null 2>&1; then
-            print -u2 'Yazi is not installed yet. Run:'
-            print -u2 '  just apps'
-            return 127
-          fi
-          tmp="$(mktemp "''${TMPDIR:-/tmp}/ember-yazi-cwd.XXXXXX")" || return
+          tmp="$(mktemp "''${TMPDIR:-/tmp}/yggdrasil-yazi-cwd.XXXXXX")" || return
           yazi "$@" --cwd-file="$tmp"
           result=$?
           if [ "$result" -eq 0 ] && cwd="$(command cat -- "$tmp")" && [ -n "$cwd" ] && [ "$cwd" != "$PWD" ]; then
@@ -98,7 +95,7 @@ in
       '';
     };
 
-    home.activation.emberStateDirs = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+    home.activation.yggdrasilStateDirs = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
       ${pkgs.coreutils}/bin/install -d -m 700 "$HOME/.local/state/zsh"
       ${pkgs.coreutils}/bin/install -d -m 700 "$HOME/.local/share/keyrings"
       ${pkgs.coreutils}/bin/install -d -m 700 "$HOME/.local/state/nvim/undo"

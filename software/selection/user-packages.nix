@@ -1,16 +1,30 @@
-# Additional user applications, installed by `just apps`.
-# Example: packages = [ "qq" ]; allowedUnfree = [ "qq" ];
-# QQ also needs .config/QQ in users/wallyhao/persistence.nix to retain its data.
+hostName:
+let
+  common = {
+    packages = [
+      "zen"
+      "obs-studio"
+      "zathura"
+      "powertop"
+      "powerstat"
+      "turbostat"
+      "speedtest-cli"
+      "tray-tui"
+      "uv"
+      "oh-my-pi"
+    ];
+    allowedUnfree = [ ];
+  };
+
+  # Use the inventory host name. New hosts inherit only the common selection.
+  byHost = {
+    huginn.packages = [ "intel-gpu-tools" ];
+    mjolnir.packages = [ ];
+  };
+
+  host = byHost.${hostName} or { };
+in
 {
-  packages = [
-    "zen"
-    "obs-studio"
-    "zathura"
-    "powertop"
-    "powerstat"
-    "intel-gpu-tools"
-    "turbostat"
-    "speedtest-cli"
-  ];
-  allowedUnfree = [ ];
+  packages = common.packages ++ (host.packages or [ ]);
+  allowedUnfree = common.allowedUnfree ++ (host.allowedUnfree or [ ]);
 }

@@ -1,4 +1,4 @@
-"""Check Ember's physical uplink and verify an HTTPS request through Mihomo."""
+"""Check Yggdrasil's physical uplink and verify an HTTPS request through Mihomo."""
 import http.client
 import json
 import os
@@ -10,9 +10,9 @@ import time
 from urllib.parse import quote, urlencode, urlsplit
 
 
-CONTROLLER = "/run/ember-proxy/controller.sock"
+CONTROLLER = "/run/yggdrasil-proxy/controller.sock"
 DISABLED = Path("/var/lib/hearth-proxy/disabled")
-UNIT = "ember-proxy.service"
+UNIT = "yggdrasil-proxy.service"
 
 
 class UnixHTTP(http.client.HTTPConnection):
@@ -109,7 +109,7 @@ def maintain(nmcli, systemctl, check, url, enabled, action):
     if not ok:
         return False, summary, details, False
     if not enabled:
-        return False, "The Ember proxy is disabled in the system configuration.", details, False
+        return False, "The Yggdrasil proxy is disabled in the system configuration.", details, False
     if DISABLED.exists() and action != "restore":
         return False, "The proxy was manually disabled.", details, repair
     active = command([systemctl, "is-active", "--quiet", UNIT]).returncode == 0

@@ -24,7 +24,7 @@ jobs:
         run: nix develop --no-update-lock-file path:. --command just check
       - name: Build system preview and integration checks
         run: |
-          ./scripts/ember build
+          ./scripts/yggdrasil build
           nix build --no-link --no-update-lock-file \
             path:.#checks.x86_64-linux.storage-layout \
             path:.#checks.x86_64-linux.hardware-profiles \

@@ -4,15 +4,13 @@
   ...
 }:
 let
-  c = config.ember.appearance.colors;
-  # Satty expects RRGGBBAA; Ember's palette values already carry the `#`.
+  c = config.yggdrasil.appearance.colors;
+  # Satty expects RRGGBBAA; Yggdrasil's palette values already carry the `#`.
   swatch = key: "${c.${key}}ff";
 in
 {
-  config = lib.mkIf config.ember.desktop.enable {
-    # Satty is installed by the user profile; this only supplies its colours
-    # and font so annotations match the rest of the desktop. The GTK chrome
-    # follows Stylix's GTK target.
+  config = lib.mkIf config.yggdrasil.desktop.enable {
+    # The GTK chrome follows Stylix's GTK target.
     xdg.configFile."satty/config.toml".text = ''
       [general]
       actions-on-enter = ["save-to-clipboard"]
@@ -20,7 +18,7 @@ in
       no-window-decoration = true
 
       [font]
-      family = "${config.ember.desktop.fontFamily}"
+      family = "${config.yggdrasil.desktop.fontFamily}"
       style = "Regular"
 
       [color-palette]

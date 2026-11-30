@@ -9,7 +9,7 @@
 }:
 let
   lib = inputs.nixpkgs.lib;
-  evaluated = import ./eval-inventory.nix {
+  evaluated = import ../inventory/schema.nix {
     inherit lib inventory;
   };
   host = evaluated.hosts.${hostName};
@@ -19,15 +19,15 @@ let
   identityModule =
     { ... }:
     {
-      ember.hostName = host.hostName;
-      ember.stateVersion = host.stateVersion;
-      ember.userName = user.name;
-      ember.userUid = user.uid;
-      ember.userHome = user.home;
-      ember.initialHashedPassword = user.initialHashedPassword;
-      ember.userExtraGroups = user.extraGroups;
-      ember.homeModule = user.homeModule;
-      ember.homeStateVersion = user.homeStateVersion;
+      yggdrasil.hostName = host.hostName;
+      yggdrasil.stateVersion = host.stateVersion;
+      yggdrasil.userName = user.name;
+      yggdrasil.userUid = user.uid;
+      yggdrasil.userHome = user.home;
+      yggdrasil.initialHashedPassword = user.initialHashedPassword;
+      yggdrasil.userExtraGroups = user.extraGroups;
+      yggdrasil.homeModule = user.homeModule;
+      yggdrasil.homeStateVersion = user.homeStateVersion;
     };
 
   persistenceModules = lib.optional usePersistenceModule user.persistenceModule;

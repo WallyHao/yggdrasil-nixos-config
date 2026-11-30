@@ -9,7 +9,7 @@ let
   persistHome = "/persist/home/${config.home.username}";
 in
 {
-  config = lib.mkIf config.ember.desktop.enable {
+  config = lib.mkIf config.yggdrasil.desktop.enable {
     home.sessionPath = [
       "${profile}/bin"
       "${config.home.homeDirectory}/.local/bin"

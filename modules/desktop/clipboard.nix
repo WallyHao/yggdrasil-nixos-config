@@ -5,7 +5,7 @@
   ...
 }:
 let
-  store = pkgs.writeScript "ember-clipboard-store" ''
+  store = pkgs.writeScript "yggdrasil-clipboard-store" ''
     #!${pkgs.python3}/bin/python3
     import os, subprocess, sys
     if os.environ.get("CLIPBOARD_STATE", "data") != "data":
@@ -13,10 +13,10 @@ let
     data = sys.stdin.buffer.read(8 * 1024 * 1024 + 1)
     if not data or len(data) > 8 * 1024 * 1024:
         sys.exit(0)
-    subprocess.run(["${pkgs.cliphist}/bin/cliphist", "-db-path", os.environ["XDG_RUNTIME_DIR"] + "/ember-clipboard/history.db", "-max-items", "100", "store"], input=data, check=True)
+    subprocess.run(["${pkgs.cliphist}/bin/cliphist", "-db-path", os.environ["XDG_RUNTIME_DIR"] + "/yggdrasil-clipboard/history.db", "-max-items", "100", "store"], input=data, check=True)
   '';
   picker = pkgs.writeShellApplication {
-    name = "ember-clipboard";
+    name = "yggdrasil-clipboard";
     runtimeInputs = [
       pkgs.cliphist
       pkgs.wl-clipboard
@@ -24,7 +24,7 @@ let
     ];
     text = ''
       : "''${XDG_RUNTIME_DIR:?Active Wayland session required}"
-      db="$XDG_RUNTIME_DIR/ember-clipboard/history.db"
+      db="$XDG_RUNTIME_DIR/yggdrasil-clipboard/history.db"
       [ -f "$db" ] || exit 0
       selection=$(cliphist -db-path "$db" list | fuzzel --dmenu --prompt='Clipboard> ') || exit 0
       [ -n "$selection" ] || exit 0
@@ -33,16 +33,16 @@ let
   };
 in
 {
-  config = lib.mkIf config.ember.desktop.enable {
+  config = lib.mkIf config.yggdrasil.desktop.enable {
     home.packages = [ picker ];
     services.wl-clip-persist = {
       enable = true;
       clipboardType = "regular";
       systemdTargets = [ "graphical-session.target" ];
     };
-    systemd.user.services.ember-clipboard-watch = {
+    systemd.user.services.yggdrasil-clipboard-watch = {
       Unit = {
-        Description = "Ember session-only clipboard history";
+        Description = "Yggdrasil session-only clipboard history";
         PartOf = [ "graphical-session.target" ];
         After = [
           "graphical-session.target"
@@ -50,7 +50,7 @@ in
         ];
       };
       Service = {
-        RuntimeDirectory = "ember-clipboard";
+        RuntimeDirectory = "yggdrasil-clipboard";
         RuntimeDirectoryMode = "0700";
         UMask = "0077";
         ExecStart = "${pkgs.wl-clipboard}/bin/wl-paste --watch ${store}";

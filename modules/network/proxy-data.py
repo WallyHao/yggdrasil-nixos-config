@@ -91,7 +91,7 @@ def assemble(base, source, output, state):
             "health-check": health_check,
         }
     config["proxy-providers"] = providers
-    # Only Ember's own groups are populated, never a group from the source.
+    # Only Yggdrasil's own groups are populated, never a group from the source.
     provider_names = list(providers)
     for group in config["proxy-groups"]:
         uses = group.get("use")

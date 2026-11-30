@@ -1,9 +1,9 @@
 # Folio's Mako behaviour, with colours derived exclusively from Stylix.
 { config, lib, ... }: {
-  config = lib.mkIf config.ember.desktop.enable {
+  config = lib.mkIf config.yggdrasil.desktop.enable {
     systemd.user.services.mako = {
       Unit = {
-        Description = "Ember notification daemon";
+        Description = "Yggdrasil notification daemon";
         After = [
           "graphical-session.target"
           "niri.service"
@@ -22,12 +22,21 @@
     services.mako = {
       enable = true;
       settings = {
-        font = "${config.ember.desktop.fontFamily} ${toString config.ember.desktop.fontSize}";
-        background-color = config.ember.appearance.colors.base00;
-        text-color = config.ember.appearance.colors.base05;
-        border-color = config.ember.appearance.colors.base04;
-        border-radius = 0;
-        border-size = 1;
+        font = "${config.yggdrasil.desktop.fontFamily} ${toString config.yggdrasil.desktop.fontSize}";
+        background-color = config.yggdrasil.appearance.colors.base00;
+        text-color = config.yggdrasil.appearance.colors.base05;
+        # Same frame as the Fuzzel launcher: accent border, 10px corners.
+        border-color = config.yggdrasil.appearance.colors.base08;
+        border-radius = 10;
+        border-size = 3;
+        progress-color = "over ${config.yggdrasil.appearance.colors.base08}";
+        # Fuzzel's 16px horizontal inset with a 12px vertical inset, tighter gaps
+        # between stacked notifications and off the screen edge.
+        padding = "12,16";
+        margin = 6;
+        outer-margin = 16;
+        width = 360;
+        height = 160;
         max-history = 0;
         default-timeout = 5000;
         anchor = "top-right";

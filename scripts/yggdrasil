@@ -6,7 +6,7 @@ repo=$(pwd -P)
 
 usage() {
   cat <<'EOF'
-usage: scripts/ember <info|check|build|software-build|proxy|profile|migrate-folio-data|scan-selftest>
+usage: scripts/yggdrasil <info|check|build|software-build|proxy|profile|migrate-folio-data|scan-selftest>
 
   info          show target identity and storage/deployment state
   check         path/secret scans, self-tests, flake eval, and no-build checks
@@ -14,7 +14,7 @@ usage: scripts/ember <info|check|build|software-build|proxy|profile|migrate-foli
   build         build the system-preview toplevel (not installable)
   software-build build every declared user-profile package
   proxy [status|on|off|check|import FILE] manage Mihomo
-  profile [install|list|history|rollback [N]] manage all declared user software
+  profile [install|codex|list|history|rollback [N]] manage development tools
   migrate-folio-data copy private node/subscription/Wi-Fi data to mounted /mnt
 
 This wrapper is non-interactive; `just apps` and `just vpn` prompt for the
@@ -23,12 +23,15 @@ performed by this wrapper.
 EOF
 }
 
-require_ember_user() {
-  if [ "$(id -u)" -ne 1000 ] || [ "$(id -un)" != wallyhao ] ||
-    [[ "$(< /proc/sys/kernel/hostname)" != ember && "$(< /proc/sys/kernel/hostname)" != hearth && "$(< /proc/sys/kernel/hostname)" != forge ]] || [ "$HOME" != /home/wallyhao ]; then
-    echo 'Run this command as wallyhao on Ember or Forge, without sudo.' >&2
-    return 2
+require_yggdrasil_user() {
+  if [ "$(id -u)" -eq 1000 ] && [ "$(id -un)" = wallyhao ] && [ "$HOME" = /home/wallyhao ]; then
+    # Older hostnames are accepted until the first deployment after the rename.
+    case "$(< /proc/sys/kernel/hostname)" in
+      huginn|mjolnir|ember|forge|hearth) return 0 ;;
+    esac
   fi
+  echo 'Run this command as wallyhao on Huginn or Mjolnir, without sudo.' >&2
+  return 2
 }
 
 profile_manifest() {
@@ -43,13 +46,13 @@ profile_manifest() {
 profile_fast_path() {
   local profile="$HOME/.local/state/nix/profiles/profile"
   local manifest="$profile/manifest.json"
-  local jqbin="$profile/bin/jq"
+  local jqbin=jq
   local flake="path:$repo/software"
   local old_flake
   old_flake="path:$(dirname "$repo")/hearth-nixos-config/software"
   local expected_json legacy
 
-  [ -x "$jqbin" ] && [ -e "$manifest" ] && [ -f "$repo/software/bootstrap/packages" ] || return 1
+  command -v "$jqbin" >/dev/null && [ -e "$manifest" ] && [ -f "$repo/software/bootstrap/packages" ] || return 1
   (cd "$repo" && sha256sum --check --status software/bootstrap/fingerprint) || return 1
 
   expected_json=$(
@@ -67,24 +70,21 @@ profile_fast_path() {
   "$jqbin" -e \
     --arg flake "$flake" \
     --arg old "$old_flake" \
+    --arg previous "path:$(dirname "$repo")/ember-nixos-config/software" \
     --argjson expected "$expected_json" \
     --argjson legacy "$legacy" '
       def current:
-        (.originalUrl == $flake)
+        (.originalUrl == $flake or .originalUrl == $old or .originalUrl == $previous)
         and ((.attrPath // "") | startswith("packages.x86_64-linux."));
       def legacy_entry:
-        ((.attrPath // "") == "packages.x86_64-linux.workstation")
-        or ((.storePaths // []) | any(.[]; test("-(ember|hearth)-workstation$")))
+        (current and (.originalUrl != $flake or .attrPath == "packages.x86_64-linux.workstation"))
         or ((.storePaths // []) | any(. as $p | $legacy | index($p) != null));
       .elements as $e
-      | ($expected | all(. as $x |
-          ($e[$x.name] != null)
-          and ($e[$x.name] | current)
-          and ((($e[$x.name].storePaths // []) | sort) == ($x.paths | sort))
-        ))
-        and ([$e | to_entries[] | select(.value | current) | .key]
-          | all(. as $key | $expected | map(.name) | index($key) != null))
-        and ([$e | to_entries[] | select(.value | legacy_entry)] | length == 0)
+      | ([$e[] | select(current and .originalUrl == $flake) | {
+          name: (.attrPath | ltrimstr("packages.x86_64-linux.")),
+          paths: ((.storePaths // []) | sort)
+        }] | sort_by(.name)) == ($expected | map(.paths |= sort) | sort_by(.name))
+        and ([$e[] | select(legacy_entry)] | length == 0)
     ' "$manifest" >/dev/null
 }
 
@@ -93,8 +93,8 @@ profile_reconcile() {
   local flake="path:$repo/software"
   local old_flake
   old_flake="path:$(dirname "$repo")/hearth-nixos-config/software"
-  local desired_raw entries temp target_jq
-  local name key _original attr paths priority kind legacy_flag
+  local desired_raw entries temp
+  local name key original attr paths priority kind legacy_flag
   local -a desired_names missing_names changed_keys extra_keys legacy_keys
   local -A desired_lookup target_paths managed_key
   local -i legacy_priority=999
@@ -129,28 +129,18 @@ profile_reconcile() {
       return 1
     fi
     target_paths[$name]=$paths
-    if [ "$name" = jq ]; then
-      local -a jq_outputs
-      IFS=',' read -r -a jq_outputs <<<"$paths"
-      for output in "${jq_outputs[@]}"; do
-        if [ -x "$output/bin/jq" ]; then
-          target_jq="$output/bin/jq"
-        fi
-      done
-    fi
   done
-  if [ -z "$target_jq" ] || [ ! -x "$target_jq" ]; then
-    echo 'The software flake did not produce a usable jq.' >&2
-    return 1
-  fi
 
   entries=$(profile_manifest "$profile") || return
   temp=$(mktemp) || return
   # shellcheck disable=SC2016
-  if ! printf '%s\n' "$entries" | "$target_jq" -r \
+  if ! printf '%s\n' "$entries" | jq -r \
     --arg flake "$flake" \
     --arg old "$old_flake" \
+    --arg previous "path:$(dirname "$repo")/ember-nixos-config/software" \
     --argjson legacy "$(cat "$repo/software/bootstrap/legacy-workstations.json")" '
+      def managed_source:
+        .originalUrl == $flake or .originalUrl == $old or .originalUrl == $previous;
       .elements | to_entries[] |
       [
         .key,
@@ -158,11 +148,11 @@ profile_reconcile() {
         (.value.attrPath // "-"),
         ((.value.storePaths // []) | sort | join(",")),
         ((.value.priority // 5) | tostring),
-        (if ((.value.originalUrl == $flake or .value.originalUrl == $old)
+        (if ((.value | managed_source)
              and ((.value.attrPath // "") | startswith("packages.x86_64-linux.")))
          then "managed" else "-" end),
-        (if (((.value.attrPath // "") == "packages.x86_64-linux.workstation")
-             or ((.value.storePaths // []) | any(.[]; test("-(ember|hearth)-workstation$")))
+        (if (((.value | managed_source)
+             and .value.attrPath == "packages.x86_64-linux.workstation")
              or ((.value.storePaths // []) | any(. as $p | $legacy | index($p) != null)))
          then "legacy" else "-" end)
       ] | @tsv
@@ -171,7 +161,7 @@ profile_reconcile() {
     return 1
   fi
 
-  while IFS=$'\t' read -r key _original attr paths priority kind legacy_flag; do
+  while IFS=$'\t' read -r key original attr paths priority kind legacy_flag; do
     [ -n "$key" ] || continue
     if [ "$legacy_flag" = legacy ]; then
       legacy_keys+=("$key")
@@ -180,19 +170,25 @@ profile_reconcile() {
       fi
     elif [ "$kind" = managed ]; then
       name=${attr#packages.x86_64-linux.}
-      if [ -n "${managed_key[$name]:-}" ]; then
+      if [ -z "${desired_lookup[$name]:-}" ]; then
+        extra_keys+=("$key")
+      elif [ "$original" != "$flake" ]; then
+        # Add from the canonical source before dropping entries with a moved flake.
+        legacy_keys+=("$key")
+        if [ "$priority" -lt "$legacy_priority" ]; then
+          legacy_priority=$priority
+        fi
+      elif [ -n "${managed_key[$name]:-}" ]; then
         echo "Multiple managed profile entries found for $name; inspect the entries with 'just apps'." >&2
         conflict=1
-      elif [ -n "${desired_lookup[$name]:-}" ]; then
+      else
         managed_key[$name]=$key
         if [ "$paths" != "${target_paths[$name]}" ]; then
           changed_keys+=("$key")
         fi
-      else
-        extra_keys+=("$key")
       fi
     elif [ -n "${desired_lookup[$key]:-}" ]; then
-      echo "Profile entry '$key' is not managed by Ember; refusing to replace it." >&2
+      echo "Profile entry '$key' is not managed by Yggdrasil; refusing to replace it." >&2
       conflict=1
     fi
   done <"$temp"
@@ -217,8 +213,8 @@ profile_reconcile() {
   if [ "${#missing_names[@]}" -gt 0 ]; then
     local -a add_args=(profile add --profile "$profile" --no-update-lock-file)
     mkdir -p "$(dirname "$profile")"
-    # Install during an old bundle migration at a higher precedence than the
-    # bundle, then remove the bundle only after all new entries succeeded.
+    # Install at a higher precedence than the entries being replaced. Remove
+    # the old sources after all new entries succeeded.
     if [ "$legacy_priority" -lt 999 ]; then
       add_args+=(--priority "$((legacy_priority - 1))")
     fi
@@ -245,42 +241,44 @@ proxy_command() {
   case "$action" in
     status | on | off | check | nodes)
       if [ "$#" -gt 1 ]; then
-        echo "Usage: scripts/ember proxy $action" >&2
+        echo "Usage: scripts/yggdrasil proxy $action" >&2
         return 2
       fi
       ;;
     select)
       if [ "$#" -ne 2 ]; then
-        echo 'Usage: scripts/ember proxy select NAME' >&2
+        echo 'Usage: scripts/yggdrasil proxy select NAME' >&2
         return 2
       fi
       ;;
     import)
       if [ "$#" -ne 2 ]; then
-        echo 'Usage: scripts/ember proxy import /path/to/provider.yaml' >&2
+        echo 'Usage: scripts/yggdrasil proxy import /path/to/provider.yaml' >&2
         return 2
       fi
       ;;
     help | --help | -h)
-      echo 'Usage: scripts/ember proxy <status|on|off|check|import FILE|nodes|select NAME>'
+      echo 'Usage: scripts/yggdrasil proxy <status|on|off|check|import FILE|nodes|select NAME>'
       return
       ;;
-    *) echo 'Usage: scripts/ember proxy <status|on|off|check|import FILE|nodes|select NAME>' >&2; return 2 ;;
+    *) echo 'Usage: scripts/yggdrasil proxy <status|on|off|check|import FILE|nodes|select NAME>' >&2; return 2 ;;
   esac
-  require_ember_user || return
-  if command -v ember-proxy >/dev/null 2>&1; then
+  require_yggdrasil_user || return
+  if command -v yggdrasil-proxy >/dev/null 2>&1; then
+    yggdrasil-proxy "$action" "${@:2}"
+  elif command -v ember-proxy >/dev/null 2>&1; then
     ember-proxy "$action" "${@:2}"
   elif command -v hearth-proxy >/dev/null 2>&1; then
     # Transitional system generation. Subscription imports need the new daemon.
     hearth-proxy "$action" "${@:2}"
   else
-    echo 'Proxy helper missing; apply the Ember system configuration first.' >&2
+    echo 'Proxy helper missing; apply the Yggdrasil system configuration first.' >&2
     return 1
   fi
 }
 
 profile_install() {
-  require_ember_user || return
+  require_yggdrasil_user || return
   if profile_fast_path; then
     echo 'Declared software already installed.'
     return 0
@@ -297,31 +295,50 @@ software_build() {
   done
 }
 
+profile_codex() {
+  local profile=$1 source=github:NixOS/nixpkgs/nixos-unstable entries key
+  entries=$(profile_manifest "$profile") || return
+  key=$(jq -r --arg source "$source" '
+    .elements | to_entries[] |
+    select(.value.originalUrl == $source and
+      .value.attrPath == "legacyPackages.x86_64-linux.codex") | .key
+  ' <<<"$entries") || return
+  if [ -n "$key" ]; then
+    nix profile upgrade --profile "$profile" --refresh --no-update-lock-file "$key"
+  elif jq -e '.elements | has("codex")' <<<"$entries" >/dev/null; then
+    echo "Existing Codex profile entry has another source. Inspect it with 'just apps'." >&2
+    return 1
+  else
+    nix profile add --profile "$profile" --refresh --no-update-lock-file "$source#legacyPackages.x86_64-linux.codex"
+  fi
+}
+
 profile_command() {
   local action=${1:-install}
   case "$action" in
     help | --help | -h)
-      echo 'Usage: scripts/ember profile <install|list|history|rollback [GENERATION]>'
+      echo 'Usage: scripts/yggdrasil profile <install|codex|list|history|rollback [GENERATION]>'
       return
       ;;
-    install | list | history)
+    install | codex | list | history)
       if [ "$#" -gt 1 ]; then
-        echo "Usage: scripts/ember profile $action" >&2
+        echo "Usage: scripts/yggdrasil profile $action" >&2
         return 2
       fi
       ;;
     rollback)
       if [ "$#" -gt 2 ] || { [ "$#" -eq 2 ] && [[ ! "$2" =~ ^[0-9]+$ ]]; }; then
-        echo 'Usage: scripts/ember profile rollback [GENERATION]' >&2
+        echo 'Usage: scripts/yggdrasil profile rollback [GENERATION]' >&2
         return 2
       fi
       ;;
-    *) echo 'Usage: scripts/ember profile <install|list|history|rollback [GENERATION]>' >&2; return 2 ;;
+    *) echo 'Usage: scripts/yggdrasil profile <install|codex|list|history|rollback [GENERATION]>' >&2; return 2 ;;
   esac
-  require_ember_user || return
+  require_yggdrasil_user || return
   local profile="$HOME/.local/state/nix/profiles/profile"
   case "$action" in
     install) profile_install ;;
+    codex) profile_codex "$profile" ;;
     list | history) nix profile "$action" --profile "$profile" ;;
     rollback)
       if [ "$#" -eq 2 ]; then
@@ -335,7 +352,7 @@ profile_command() {
 
 refuse() {
   echo "refused: this wrapper does not activate, install, or write firmware." >&2
-  echo "Use 'scripts/ember build' for the system-preview only." >&2
+  echo "Use 'scripts/yggdrasil build' for the system-preview only." >&2
   exit 2
 }
 
@@ -350,7 +367,7 @@ scan_grep() {
   if [ "$root" = "$repo" ]; then
     roots=(flake.nix flake lib hosts suites inventory users software scripts tests modules packages)
     if [ "$description" = "host/disk reference" ]; then
-      reviewed_disk='^hosts/ember/storage-spec[.]nix:[0-9]+:  targetDisk = "/dev/disk/by-id/nvme-eui[.][0-9a-f]{16}";$'
+      reviewed_disk='^hosts/huginn/storage-spec[.]nix:[0-9]+:  targetDisk = "/dev/disk/by-id/nvme-eui[.][0-9a-f]{16}";$'
     fi
   else
     roots=("$root")
@@ -360,7 +377,7 @@ scan_grep() {
   matches=$(grep -rInHE \
     --exclude-dir=.git \
     --exclude-dir=fixtures \
-    --exclude=ember \
+    --exclude=yggdrasil \
     --exclude='result*' \
     -- "$pattern" "${roots[@]}" 2>/dev/null) || rc=$?
   case "$rc" in
@@ -517,14 +534,14 @@ main() {
     migrate-folio-data)
       local tool
       tool=$(nix build --no-link --print-out-paths --no-update-lock-file path:.#migration-tool) || return
-      exec sudo "$tool/bin/ember-migrate-folio-data" --target-root /mnt
+      exec sudo "$tool/bin/yggdrasil-migrate-folio-data" --target-root /mnt
       ;;
     info)
-      printf 'hosts: ember (laptop), forge (desktop)\n'
+      printf 'hosts: huginn (laptop), mjolnir (desktop)\n'
       printf 'user: wallyhao (uid 1000, /home/wallyhao)\n'
       nix eval --json --no-update-lock-file path:.#lib.deployments | python3 -m json.tool
       printf 'system-preview: nix build path:.#packages.x86_64-linux.system-preview\n'
-      printf 'system-preview-forge: nix build path:.#packages.x86_64-linux.system-preview-forge\n'
+      printf 'system-preview-mjolnir: nix build path:.#packages.x86_64-linux.system-preview-mjolnir\n'
       ;;
     check)
       static_scan

@@ -4,8 +4,8 @@
   pkgs,
 }:
 let
-  cfg = config.ember.proxy;
-  backendConfig = pkgs.writeText "ember-refresh-settings.json" (
+  cfg = config.yggdrasil.proxy;
+  backendConfig = pkgs.writeText "yggdrasil-refresh-settings.json" (
     builtins.toJSON {
       nmcli = "${pkgs.networkmanager}/bin/nmcli";
       systemctl = "${config.systemd.package}/bin/systemctl";
@@ -20,14 +20,14 @@ let
     }
   );
   backend = pkgs.writeShellApplication {
-    name = "ember-refresh-backend";
+    name = "yggdrasil-refresh-backend";
     text = ''
       exec ${pkgs.python3}/bin/python3 -EsB ${./.}/backend.py ${backendConfig} "$@"
     '';
   };
 in
 pkgs.writeShellApplication {
-  name = "ember-refresh";
+  name = "yggdrasil-refresh";
   text = ''
     exec ${pkgs.python3}/bin/python3 -EsB ${./.}/menu.py ${pkgs.fzf}/bin/fzf ${lib.getExe backend} "$@"
   '';

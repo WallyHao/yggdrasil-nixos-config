@@ -8,17 +8,17 @@ decision and a fresh check of the running host and the target mounts.
 
 The system toplevel used below must come from a build of this repository that
 you produced and verified, never from `system-preview` or
-`system-preview-forge`.
+`system-preview-mjolnir`.
 
 ## Supported hosts
 
 | Host | State |
 | --- | --- |
-| `ember` | Laptop disk bound and confirmed; deployment gated on the operator actually running it. |
-| `forge` | Desktop external 1 TB USB SSD bound and confirmed; internal NVMe is excluded. Not installed yet. |
+| `huginn` | Laptop disk bound and confirmed; deployment gated on the operator actually running it. |
+| `mjolnir` | Desktop external 1 TB USB SSD bound and confirmed; internal NVMe is excluded. Not installed yet. |
 
 Adding another machine means adding an inventory host, a hardware overlay and a
-storage declaration. Do not reuse `ember` storage identifiers, PRIME bus IDs or
+storage declaration. Do not reuse `huginn` storage identifiers, PRIME bus IDs or
 the fixed Niri DRM path.
 
 ## 1. Mount the target and copy private data
@@ -27,7 +27,7 @@ Run from the host that currently holds the internal disk, with the disk mounted
 below `/mnt`:
 
 ```sh
-./scripts/ember migrate-folio-data
+./scripts/yggdrasil migrate-folio-data
 ```
 
 The tool verifies that the mounted filesystems are the original
@@ -71,20 +71,18 @@ and the account cannot log in.
 
 ## 3. Repository directory on the target
 
-The canonical directory is `ember-nixos-config`; `hearth-nixos-config` remains a
-compatibility link so existing profile entries keep resolving their
-`originalUrl`. Inspect before changing anything:
+The canonical directory is `yggdrasil-nixos-config`. Compatibility links from
+`ember-nixos-config` and `hearth-nixos-config` preserve shell and editor paths.
+Run `just apps` from the new checkout to migrate managed software profile
+entries to the new flake path. Inspect the target directories before copying:
 
 ```sh
 ls -ld /mnt/persist/home/wallyhao/Workspace/*nixos-config
 ```
 
-- Old directory is real, new name absent: keep a copy of the old tree, move the
-  directory to `ember-nixos-config`, and create the relative
-  `hearth-nixos-config` symlink to it.
-- New directory already exists next to the old symlink: skip the rename.
-- Both names are real directories: compare and preserve the changes in each.
-  Never overwrite or `rm -rf` either tree.
+Move the old checkout to `yggdrasil-nixos-config` if that name is available.
+Create a relative link to it for each unused legacy name. Where separate
+checkouts coexist, compare their changes before syncing into the canonical one.
 
 Then copy this repository over the canonical directory. Other personal data in
 the target home is left alone.
@@ -96,8 +94,8 @@ roots outside it, for example:
 
 ```sh
 nix build --no-link --no-update-lock-file \
-  path:.#nixosConfigurations.ember.config.system.build.toplevel \
-  --out-link /tmp/ember-system
+  path:.#nixosConfigurations.huginn.config.system.build.toplevel \
+  --out-link /tmp/huginn-system
 ```
 
 Install only when the target is mounted, so a missing mount cannot write into
@@ -105,8 +103,8 @@ the host's plain `/mnt`:
 
 ```sh
 mountpoint -q /mnt && mountpoint -q /mnt/boot && mountpoint -q /mnt/nix && mountpoint -q /mnt/persist &&
-  sudo nixos-install --root /mnt --system "$(readlink -f /tmp/ember-system)" --no-root-passwd --no-channel-copy
-mapfile -t software_paths < <(./scripts/ember software-build)
+  sudo nixos-install --root /mnt --system "$(readlink -f /tmp/huginn-system)" --no-root-passwd --no-channel-copy
+mapfile -t software_paths < <(./scripts/yggdrasil software-build)
 sudo nix copy --no-check-sigs --to 'local?root=/mnt' "${software_paths[@]}"
 ```
 
@@ -115,8 +113,56 @@ the global trust configuration. `software-build` prints the store paths the
 offline profile install needs, so copying `software/bootstrap/packages` text
 alone is not enough.
 
-This example installs `ember`. For `forge`, use
-`path:.#nixosConfigurations.forge` and confirm its storage binding first.
+This example installs `huginn`. For `mjolnir`, use
+`path:.#nixosConfigurations.mjolnir` and confirm its storage binding first.
+
+For the desktop, `scripts/reinstall-mjolnir.sh` performs the whole `mjolnir`
+bootstrap from huginn with the USB SSD attached. One run takes a
+checksum-verified backup of the Folio home's `Workspace`, checks the disk by
+serial, model size and USB transport, formats only that disk with the mjolnir
+disko layout, installs the toplevel, restores `Workspace` into `@persist`, and
+syncs the checkout that built the system to `Workspace/yggdrasil-nixos-config`:
+
+```sh
+sudo ./scripts/reinstall-mjolnir.sh
+```
+
+It asks once for `DESTROY` before starting the backup, then runs unattended.
+The staged `backup`, `verify`, `check` and `install` subcommands remain for
+resuming after a failure; `install` alone requires a completed backup.
+
+To apply later configuration changes to the existing USB from huginn without
+reformatting, run:
+
+```sh
+sudo ./scripts/reinstall-mjolnir.sh update
+```
+
+It builds the current worktree, syncs the repository (including deletions
+and untracked files) to `Workspace/yggdrasil-nixos-config`, and runs
+`nixos-install` into the mounted target. `SOFTWARE=yes` also copies the user
+software closure.
+
+To reuse the host's private Clash/Mihomo subscription on the target, add
+`PROXY_DATA=copy`:
+
+```sh
+sudo env PROXY_DATA=copy ./scripts/reinstall-mjolnir.sh update
+```
+
+Only `sources.yaml`, `providers.yaml` and the `disabled` marker are copied into
+`/persist/var/lib/hearth-proxy` (mode 0600, root-only). Generated configs,
+subscription caches and logs are not copied, and their contents are never
+printed. `PROXY_SOURCE` overrides the host state directory.
+
+The backup defaults to `/persist/home/wallyhao/backups/forge-workspace`; set
+`BACKUP_DIR` to store it on another filesystem. The script evaluates the
+configured host's `disko` device and refuses to continue unless it equals
+`TARGET_DISK`, so a wrong `HOST` fails before the disk is touched. The user
+software profile is not copied by default; `SOFTWARE=yes` builds it and copies
+the store paths into the target. The default verification reads both copies for
+a full content checksum and can take tens of minutes on the USB SSD;
+`VERIFY=metadata` checks sizes and modification times only and is much faster.
 
 Keep the previous system generation and then unmount:
 
@@ -126,41 +172,45 @@ sudo umount -R /mnt
 ```
 
 Booting from the internal disk is the operator's decision; nothing here reboots.
-The installed system has hostname `ember`, login title `EMBERLIGHT`, user
+The installed system has hostname `huginn`, login title `MULBERRY`, user
 `wallyhao`, and the existing password and `stateVersion`.
 
 ## Activating on an already-installed host
 
 `nixos apply` is the routine path only when the machine already boots the
 declared layout (tmpfs root, `/nix` and `/persist` on the declared disk). On
-`ember` the repository checkout is `/home/wallyhao/Workspace/ember-nixos-config`,
+`huginn` the repository checkout is `/home/wallyhao/Workspace/yggdrasil-nixos-config`,
 which is what `programs.nixos-cli.settings.config_location` points at.
 
 Review the whole worktree first: `nixos apply` evaluates `path:` and therefore
 includes every tracked and untracked change, not only the last edit. Build
-without activating, then activate explicitly:
+without activating, then activate explicitly. Pass the canonical path on the
+first activation after renaming the checkout, since the running generation
+may still point to the old path:
 
 ```sh
+cd ~/Workspace/yggdrasil-nixos-config
 nix build --no-link --no-update-lock-file \
-  path:.#nixosConfigurations.ember.config.system.build.toplevel
-sudo nixos apply --no-update-lock-file
+  path:.#nixosConfigurations.huginn.config.system.build.toplevel
+sudo nixos apply --no-update-lock-file path:/home/wallyhao/Workspace/yggdrasil-nixos-config#huginn
 ```
 
 Keep the previous generation for rollback. A generation that only changes the
-initrd or kernel still needs a reboot before that part is exercised. `forge` is
-bound to its external USB SSD, but it is not installed yet; perform the install
-from an installer environment first, then use `nixos apply` on later updates.
+initrd or kernel still needs a reboot before that part is exercised. `mjolnir` is
+bound to its external USB SSD but is not installed yet; install it from the
+running `huginn` host with the SSD attached (`scripts/reinstall-mjolnir.sh`), or
+from an installer environment, then use `nixos apply` on later updates.
 
 ## 5. After the first boot
 
 ```sh
-cd ~/Workspace/ember-nixos-config
+cd ~/Workspace/yggdrasil-nixos-config
 just apps              # install the declared software profile
 just vpn               # proxy status; import a provider file when needed
 ```
 
-Open a new Foot window after the profile install so `omp` and the other profile
-binaries are on `PATH`. Then verify the parts that virtual checks cannot cover:
+Open a new Foot window after login so `omp`, `uv` and the other Home Manager
+binaries are on `PATH`; `just apps` adds Node.js and pnpm. Then verify the parts that virtual checks cannot cover:
 Wi-Fi and saved connections, proxy nodes and latency, input method, audio,
 brightness, lock/unlock, suspend/resume, and appearance on the real panel.
 

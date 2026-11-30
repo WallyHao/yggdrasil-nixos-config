@@ -1,54 +1,82 @@
-{ lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 let
-  # The only manually maintained palette input. Stylix normalises it into
-  # `config.lib.stylix.colors`; every consumer below derives from that result.
-  source = builtins.fromJSON (builtins.readFile ../../assets/themes/emberlight.json);
+  themeDir = ../../assets/themes;
+  theme = config.yggdrasil.appearance.theme;
+  availableThemes = map (lib.removeSuffix ".json") (
+    builtins.filter (lib.hasSuffix ".json") (builtins.attrNames (builtins.readDir themeDir))
+  );
+  source = builtins.fromJSON (builtins.readFile (themeDir + "/${theme}.json"));
 
   scheme = source.palette // {
     inherit (source) author system variant;
     scheme = source.name;
-    # base16.nix derives file slugs from `slug`/`name`; without it the
-    # generated palette files are named "untitled".
-    slug = lib.toLower (builtins.replaceStrings [ " " ] [ "-" ] source.name);
+    slug = theme;
   };
+  fontPackage = import ../../packages/lxgw-wenkai-gb.nix { inherit pkgs; };
 in
 {
   imports = [ ./login.nix ];
-  stylix = {
-    enable = true;
-    # Only the reviewed targets are enabled. This keeps Stylix from taking
-    # over fonts, GTK/Qt, cursors or software that Ember configures itself.
-    autoEnable = false;
-    polarity = "dark";
-    image = null;
-    base16Scheme = scheme;
-    targets.console.enable = true;
-    fonts = {
-      monospace = {
-        package = import ../../packages/lxgw-wenkai-gb.nix { inherit pkgs; };
-        name = "LXGW WenKai Mono GB";
-      };
-      sansSerif = {
-        package = import ../../packages/lxgw-wenkai-gb.nix { inherit pkgs; };
-        name = "LXGW WenKai GB";
-      };
-      sizes = {
-        desktop = 18;
-        popups = 18;
-        terminal = 18;
-        applications = 18;
-      };
-    };
+
+  options.yggdrasil.appearance.theme = lib.mkOption {
+    type = lib.types.enum availableThemes;
+    default = "mulberry";
+    description = "Base16 scheme from assets/themes, applied by the system generation.";
   };
 
-  assertions = [
-    {
-      assertion = scheme.system == "base16";
-      message = "assets/themes/emberlight.json must stay a Base16 scheme.";
-    }
-    {
-      assertion = builtins.length (builtins.attrNames source.palette) == 16;
-      message = "assets/themes/emberlight.json must define exactly base00..base0F.";
-    }
-  ];
+  config = {
+    stylix = {
+      enable = true;
+      # Only the reviewed targets are enabled. This keeps Stylix from taking
+      # over fonts, GTK/Qt, cursors or software that Yggdrasil configures itself.
+      autoEnable = false;
+      polarity = source.variant;
+      image = null;
+      base16Scheme = scheme;
+      targets.console.enable = true;
+      fonts = {
+        monospace = {
+          package = fontPackage;
+          name = "LXGW WenKai Mono GB";
+        };
+        sansSerif = {
+          package = fontPackage;
+          name = "LXGW WenKai GB";
+        };
+        sizes = {
+          desktop = 18;
+          popups = 18;
+          terminal = 18;
+          applications = 18;
+        };
+      };
+    };
+
+    assertions = [
+      {
+        assertion = scheme.system == "base16";
+        message = "Theme ${theme} must be a Base16 scheme.";
+      }
+      {
+        assertion =
+          builtins.attrNames source.palette
+          == map (digit: "base0${digit}") (lib.stringToCharacters "0123456789ABCDEF")
+          && lib.all (color: builtins.match "#[0-9a-fA-F]{6}" color != null) (
+            builtins.attrValues source.palette
+          );
+        message = "Theme ${theme} must define base00 through base0F as six-digit hex colours with a leading #.";
+      }
+      {
+        assertion = builtins.elem source.variant [
+          "dark"
+          "light"
+        ];
+        message = "Theme ${theme} must set variant to dark or light.";
+      }
+    ];
+  };
 }

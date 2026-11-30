@@ -1,4 +1,4 @@
-# Ember modules
+# Yggdrasil modules
 
 `modules/` groups public modules by responsibility. A complex module is a directory with a
 single `default.nix` entry point; a simple module is one `.nix` file.
@@ -14,7 +14,7 @@ single `default.nix` entry point; a simple module is one `.nix` file.
 | `niri/` | Home Manager | Niri configuration, actions, bindings, single-window service |
 | `terminal/` | Home Manager | Foot, Zsh, direnv, terminal tools, Tmux |
 | `nixvim/` | Home Manager | NixVim editor, LSP servers and CSS resources |
-| `programs/` | Home Manager | configuration for profile-installed applications |
+| `programs/` | Home Manager | user application configuration |
 | `isaac/` | Home Manager | Isaac Sim / Isaac Lab FHS environment and launchers, enabled per host |
 | `gaming.nix` | NixOS | Steam and the gaming runtime |
 

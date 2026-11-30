@@ -5,7 +5,7 @@
   ...
 }:
 {
-  config = lib.mkIf config.ember.desktop.enable {
+  config = lib.mkIf config.yggdrasil.desktop.enable {
     i18n.inputMethod = {
       enable = true;
       type = "fcitx5";
@@ -39,8 +39,8 @@
     };
     # Native GTK/Foot use Wayland text-input. Qt on Niri needs the module.
     environment.sessionVariables.QT_IM_MODULE = "fcitx";
-    systemd.user.services.ember-fcitx5 = {
-      description = "Ember Fcitx5 input method";
+    systemd.user.services.yggdrasil-fcitx5 = {
+      description = "Yggdrasil Fcitx5 input method";
       wantedBy = [ "graphical-session.target" ];
       partOf = [ "graphical-session.target" ];
       after = [

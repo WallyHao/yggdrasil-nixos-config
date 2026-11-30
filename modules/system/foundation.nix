@@ -27,8 +27,7 @@
   services.fstrim.interval = "weekly";
   systemd.timers.fstrim.timerConfig.Persistent = false;
 
-  # The repository's bootstrap recipe must work before the user profile
-  # (which also contains just) has been installed.
+  # The repository bootstrap recipe needs just before profile installation.
   # Graphviz stays system-level because skill tooling renders ```dot blocks to
   # SVG (render-graphs.js) and must work for any user or harness without a
   # profile install.
@@ -59,8 +58,8 @@
   ];
 
   # Share the system-generation retention and lock with nixos refresh.
-  systemd.services.ember-nix-gc = {
-    description = "Trim Ember system generations and collect unreachable store paths";
+  systemd.services.yggdrasil-nix-gc = {
+    description = "Trim Yggdrasil system generations and collect unreachable store paths";
     serviceConfig = {
       Type = "oneshot";
       ExecStart = lib.getExe (
@@ -73,7 +72,7 @@
     };
   };
 
-  systemd.timers.ember-nix-gc = {
+  systemd.timers.yggdrasil-nix-gc = {
     wantedBy = [ "timers.target" ];
     timerConfig = {
       # Trim shortly after boot, then every three days. Retention is still
@@ -89,5 +88,6 @@
 
   nixpkgs.config = import ../../software/policy.nix {
     inherit lib;
+    inherit (import ../../software/selection/user-packages.nix config.yggdrasil.hostName) allowedUnfree;
   };
 }

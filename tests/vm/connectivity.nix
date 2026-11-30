@@ -4,7 +4,7 @@
   inventory,
 }:
 let
-  httpServer = pkgs.writeText "ember-test-http.py" ''
+  httpServer = pkgs.writeText "yggdrasil-test-http.py" ''
     from http.server import BaseHTTPRequestHandler, HTTPServer
     class Handler(BaseHTTPRequestHandler):
         def do_HEAD(self):
@@ -22,11 +22,11 @@ let
 in
 import ./common.nix {
   inherit inputs pkgs inventory;
-  name = "ember-vm-connectivity";
+  name = "yggdrasil-vm-connectivity";
   networkMode = "none";
   extraSystemConfig = {
-    ember.proxy.healthCheckUrl = "http://192.0.2.2:8080/health";
-    ember.proxy.directCheckUrls = [ "http://192.0.2.2:8080/health" ];
+    yggdrasil.proxy.healthCheckUrl = "http://192.0.2.2:8080/health";
+    yggdrasil.proxy.directCheckUrls = [ "http://192.0.2.2:8080/health" ];
     environment.systemPackages = [
       pkgs.curl
       pkgs.jq
@@ -40,10 +40,10 @@ import ./common.nix {
     with subtest("network tools and provider-free direct boot"):
         machine.succeed("command -v nmcli; command -v nmtui")
         machine.succeed("systemctl is-active NetworkManager systemd-resolved")
-        machine.fail("systemctl is-active ember-proxy.service")
-        machine.fail("ip link show ember-tun")
+        machine.fail("systemctl is-active yggdrasil-proxy.service")
+        machine.fail("ip link show yggdrasil-tun")
         machine.fail("systemctl is-active NetworkManager-wait-online.service")
-        machine.succeed("nmcli connection add type ethernet ifname test-unused con-name ember-persistence autoconnect no ipv4.method manual ipv4.addresses 198.51.100.20/24")
+        machine.succeed("nmcli connection add type ethernet ifname test-unused con-name yggdrasil-persistence autoconnect no ipv4.method manual ipv4.addresses 198.51.100.20/24")
 
     with subtest("isolated guest uplink and runtime-only provider"):
         machine.succeed("ip netns add uplink; ip link add veth-guest type veth peer name veth-uplink")
@@ -55,11 +55,11 @@ import ./common.nix {
         machine.succeed("systemd-run --unit=test-socks ip netns exec uplink ${pkgs.microsocks}/bin/microsocks -i 192.0.2.2 -p 1080")
         machine.wait_until_succeeds("curl --fail --max-time 5 http://192.0.2.2:8080")
         machine.succeed("printf 'proxies:\\n  - name: guest-socks\\n    type: socks5\\n    server: 192.0.2.2\\n    port: 1080\\n' > /run/test-provider.yaml")
-        machine.succeed("ember-proxy import /run/test-provider.yaml")
-        machine.wait_for_unit("ember-proxy.service")
-        machine.wait_until_succeeds("ip link show ember-tun")
-        machine.wait_until_succeeds("test -S /run/ember-proxy/controller.sock")
-        machine.succeed("ember-proxy check")
+        machine.succeed("yggdrasil-proxy import /run/test-provider.yaml")
+        machine.wait_for_unit("yggdrasil-proxy.service")
+        machine.wait_until_succeeds("ip link show yggdrasil-tun")
+        machine.wait_until_succeeds("test -S /run/yggdrasil-proxy/controller.sock")
+        machine.succeed("yggdrasil-proxy check")
         t.assertEqual(machine.succeed("stat -c '%a' /var/lib/hearth-proxy/sources.yaml").strip(), "600")
 
     with subtest("real SOCKS outbound and loopback-only mixed listener"):
@@ -83,20 +83,20 @@ import ./common.nix {
     with subtest("invalid import retains the working provider"):
         before = machine.succeed("sha256sum /var/lib/hearth-proxy/sources.yaml").split()[0]
         machine.succeed("printf 'proxies: []\\n' > /run/invalid-provider.yaml")
-        machine.fail("ember-proxy import /run/invalid-provider.yaml")
+        machine.fail("yggdrasil-proxy import /run/invalid-provider.yaml")
         t.assertEqual(machine.succeed("sha256sum /var/lib/hearth-proxy/sources.yaml").split()[0], before)
-        machine.succeed("systemctl is-active ember-proxy.service")
+        machine.succeed("systemctl is-active yggdrasil-proxy.service")
 
     with subtest("stopping the proxy removes TUN and restores direct connectivity"):
-        machine.succeed("ember-proxy off")
-        machine.wait_until_fails("ip link show ember-tun")
+        machine.succeed("yggdrasil-proxy off")
+        machine.wait_until_fails("ip link show yggdrasil-tun")
         machine.wait_until_succeeds("test \"$(curl -fsS --max-time 5 http://192.0.2.2:8080)\" = 192.0.2.1")
         machine.succeed("test -f /var/lib/hearth-proxy/disabled")
         machine.reboot()
         machine.wait_for_unit("multi-user.target")
         machine.succeed("test -s /var/lib/hearth-proxy/sources.yaml; test -f /var/lib/hearth-proxy/disabled")
-        machine.fail("systemctl is-active ember-proxy.service")
-        machine.succeed("nmcli connection show ember-persistence")
+        machine.fail("systemctl is-active yggdrasil-proxy.service")
+        machine.succeed("nmcli connection show yggdrasil-persistence")
 
     machine.shutdown()
   '';

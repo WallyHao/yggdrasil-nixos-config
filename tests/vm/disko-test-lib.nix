@@ -370,8 +370,8 @@ let
                 ${lib.optionalString (networkMode == "link-no-dhcp") ''
                   start_command += [
                     "-nic", "none",
-                    "-netdev", "hubport,id=embernet0,hubid=0",
-                    "-device", "virtio-net-pci,netdev=embernet0",
+                    "-netdev", "hubport,id=yggdrasilnet0,hubid=0",
+                    "-device", "virtio-net-pci,netdev=yggdrasilnet0",
                   ]
                 ''}
                 ${lib.optionalString efi ''

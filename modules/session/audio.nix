@@ -4,7 +4,7 @@
   ...
 }:
 {
-  config = lib.mkIf config.ember.desktop.enable {
+  config = lib.mkIf config.yggdrasil.desktop.enable {
     services.pulseaudio.enable = false;
     security.rtkit.enable = true;
 

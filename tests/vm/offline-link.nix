@@ -44,7 +44,7 @@ import ./common.nix {
     pkgs
     inventory
     ;
-  name = "ember-vm-offline-link";
+  name = "yggdrasil-vm-offline-link";
   networkMode = "link-no-dhcp";
   inherit extraTestScript;
 }

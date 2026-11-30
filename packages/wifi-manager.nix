@@ -28,7 +28,7 @@ rustPlatform.buildRustPackage {
     ./wifi-manager/compact-panel.patch
     ./wifi-manager/roomier-panel.patch
     ./wifi-manager/gtk-audio-compat.patch
-    ./wifi-manager/ember-panel-services.patch
+    ./wifi-manager/yggdrasil-panel-services.patch
   ];
 
   strictDeps = true;

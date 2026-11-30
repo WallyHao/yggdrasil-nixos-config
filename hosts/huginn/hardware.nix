@@ -5,7 +5,7 @@
 { config, lib, ... }:
 {
   # Activate nixos-facter once a report exists. Generate it on the host with:
-  #   sudo nixos-facter --hardware cpu,memory,pci,bios -o hosts/ember/facter.json
+  #   sudo nixos-facter --hardware cpu,memory,pci,bios -o hosts/huginn/facter.json
   # The restricted probe set keeps serial numbers, MAC addresses and block
   # device paths out of the repository.
   hardware.facter.reportPath = lib.mkIf (builtins.pathExists ./facter.json) ./facter.json;
@@ -47,7 +47,7 @@
     # Do not enable the older systemd suspend services as well.
   };
 
-  ember.hardware = {
+  yggdrasil.hardware = {
     # Keep the dGPU out of Niri's DRM enumeration so NVIDIA runtime D3 can
     # suspend it while idle. This path is host state, not shared policy.
     ignoreDrmDevice = "/dev/dri/by-path/pci-0000:01:00.0-render";
@@ -67,11 +67,11 @@
   assertions = [
     {
       assertion = !config.hardware.nvidia.prime.sync.enable;
-      message = "Ember's laptop uses PRIME offload, not PRIME sync.";
+      message = "Yggdrasil's laptop uses PRIME offload, not PRIME sync.";
     }
     {
       assertion = !config.hardware.nvidia.prime.reverseSync.enable;
-      message = "Ember's laptop does not enable PRIME reverse sync.";
+      message = "Yggdrasil's laptop does not enable PRIME reverse sync.";
     }
   ];
 

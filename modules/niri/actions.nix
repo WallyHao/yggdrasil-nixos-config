@@ -3,7 +3,7 @@
   ...
 }:
 {
-  options.ember.desktop.actions =
+  options.yggdrasil.desktop.actions =
     lib.genAttrs
       [
         "launcher"
@@ -25,33 +25,33 @@
           default =
             {
               launcher = [ "fuzzel" ];
-              clipboard = [ "ember-clipboard" ];
-              controlCenter = [ "ember-control" ];
-              session = [ "ember-session" ];
+              clipboard = [ "yggdrasil-clipboard" ];
+              controlCenter = [ "yggdrasil-control" ];
+              session = [ "yggdrasil-session" ];
               terminal = [ "foot" ];
               fileManager = [
                 "foot"
                 "-e"
-                "ember-yazi"
+                "yggdrasil-yazi"
               ];
               volumeUp = [
-                "ember-volume"
+                "yggdrasil-volume"
                 "up"
               ];
               volumeDown = [
-                "ember-volume"
+                "yggdrasil-volume"
                 "down"
               ];
               volumeMute = [
-                "ember-volume"
+                "yggdrasil-volume"
                 "mute"
               ];
               brightnessUp = [
-                "ember-brightness"
+                "yggdrasil-brightness"
                 "up"
               ];
               brightnessDown = [
-                "ember-brightness"
+                "yggdrasil-brightness"
                 "down"
               ];
             }

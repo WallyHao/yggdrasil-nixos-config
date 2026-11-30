@@ -5,8 +5,8 @@
   ...
 }:
 let
-  c = config.ember.appearance.colors;
-  modifier = config.ember.desktop.modifier;
+  c = config.yggdrasil.appearance.colors;
+  modifier = config.yggdrasil.desktop.modifier;
 in
 {
   imports = [
@@ -14,7 +14,7 @@ in
     ./single-window.nix
   ];
 
-  config = lib.mkIf config.ember.desktop.enable {
+  config = lib.mkIf config.yggdrasil.desktop.enable {
     wayland.windowManager.niri = {
       enable = true;
       package = pkgs.niri;
@@ -117,14 +117,14 @@ in
 
         binds = import ./binds.nix {
           inherit modifier;
-          actions = config.ember.desktop.actions;
+          actions = config.yggdrasil.desktop.actions;
         };
       }
-      // lib.optionalAttrs (config.ember.desktop.ignoreDrmDevice != null) {
+      // lib.optionalAttrs (config.yggdrasil.desktop.ignoreDrmDevice != null) {
         # Host policy: keep a laptop dGPU out of Niri's DRM enumeration so
         # NVIDIA runtime D3 can suspend it. A desktop whose discrete GPU drives
         # the display leaves this null.
-        debug."ignore-drm-device" = config.ember.desktop.ignoreDrmDevice;
+        debug."ignore-drm-device" = config.yggdrasil.desktop.ignoreDrmDevice;
       };
     };
   };

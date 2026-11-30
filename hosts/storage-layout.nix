@@ -1,8 +1,6 @@
-# Ember layout for the desktop's external 1 TB USB SSD.
-# Declaring this layout does not partition anything; disko only runs it when
-# explicitly invoked from an installer. The internal NVMe is not touched.
 {
   device,
+  labels,
   espSize ? "2G",
 }:
 let
@@ -21,7 +19,7 @@ in
         type = "gpt";
         partitions = {
           ESP = {
-            label = "ember-esp";
+            label = labels.espPartition;
             size = espSize;
             type = "EF00";
             content = {
@@ -31,7 +29,7 @@ in
                 "-F"
                 "32"
                 "-n"
-                "EMBER_EFI"
+                labels.espVolume
               ];
               mountpoint = "/boot";
               mountOptions = [
@@ -41,13 +39,13 @@ in
             };
           };
           system = {
-            label = "ember-system";
+            label = labels.systemPartition;
             size = "100%";
             content = {
               type = "btrfs";
               extraArgs = [
                 "-L"
-                "EMBER_SYSTEM"
+                labels.systemVolume
               ];
               subvolumes = {
                 "@nix" = {

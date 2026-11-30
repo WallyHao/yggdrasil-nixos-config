@@ -5,16 +5,16 @@
   ...
 }:
 let
-  cfg = config.ember.gaming;
+  cfg = config.yggdrasil.gaming;
 in
 {
-  options.ember.gaming.enable = lib.mkOption {
+  options.yggdrasil.gaming.enable = lib.mkOption {
     type = lib.types.bool;
     default = true;
-    description = "Install the Steam/Proton gaming runtime for the Ember desktop.";
+    description = "Install the Steam/Proton gaming runtime for the Yggdrasil desktop.";
   };
 
-  options.ember.gaming.nvidiaOffload = lib.mkOption {
+  options.yggdrasil.gaming.nvidiaOffload = lib.mkOption {
     type = lib.types.bool;
     default = false;
     description = ''
@@ -78,11 +78,11 @@ in
     assertions = [
       {
         assertion = !cfg.nvidiaOffload || config.hardware.nvidia.prime.offload.enable;
-        message = "ember.gaming.nvidiaOffload requires PRIME render offload in the host hardware module.";
+        message = "yggdrasil.gaming.nvidiaOffload requires PRIME render offload in the host hardware module.";
       }
       {
-        assertion = config.ember.desktop.enable;
-        message = "ember.gaming requires the Ember graphical desktop.";
+        assertion = config.yggdrasil.desktop.enable;
+        message = "yggdrasil.gaming requires the Yggdrasil graphical desktop.";
       }
     ];
   };

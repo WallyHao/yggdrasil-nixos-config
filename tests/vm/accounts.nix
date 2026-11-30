@@ -4,16 +4,16 @@
   inventory,
 }:
 let
-  initialPassword = pkgs.writeText "ember-test-initial-password" "kl;'";
-  newPassword = pkgs.writeText "ember-test-new-password" "ember-test-pass";
+  initialPassword = pkgs.writeText "yggdrasil-test-initial-password" "kl;'";
+  newPassword = pkgs.writeText "yggdrasil-test-new-password" "yggdrasil-test-pass";
   # A rejected login proves authentication, not merely a visible prompt.
-  wrongPassword = pkgs.writeText "ember-test-wrong-password" "definitely-not-the-password";
+  wrongPassword = pkgs.writeText "yggdrasil-test-wrong-password" "definitely-not-the-password";
 
   # All positive/negative cases use the same probe. Its marker must be the
   # output of an authenticated command, never an echo of typed input.
   loginProbe =
     password: outcome: program: timeout:
-    pkgs.writeShellScript "ember-login-${outcome}" ''
+    pkgs.writeShellScript "yggdrasil-login-${outcome}" ''
       exec ${pkgs.expect}/bin/expect ${./login.exp} ${password} ${outcome} ${program} ${toString timeout}
     '';
   realLogin = password: outcome: loginProbe password outcome "/run/current-system/sw/bin/login" 20;
@@ -22,7 +22,7 @@ let
   loginOldShouldFail = realLogin initialPassword "reject";
   loginWrongShouldFail = realLogin wrongPassword "reject";
 
-  changePassword = pkgs.writeText "ember-change-password.exp" ''
+  changePassword = pkgs.writeText "yggdrasil-change-password.exp" ''
     set timeout 60
     proc fail {message} {
       puts stderr "FAIL: $message"
@@ -40,10 +40,10 @@ let
       timeout { fail "change-password shell prompt timeout" }
       eof { fail "login exited before change-password shell prompt" }
     }
-    send -- {printf 'EMBER_%s:%s\n' CHANGE "$(id -un)"}
+    send -- {printf 'YGGDRASIL_%s:%s\n' CHANGE "$(id -un)"}
     send -- "\r"
     expect {
-      -re {(?n)^EMBER_CHANGE:wallyhao\r?$} {}
+      -re {(?n)^YGGDRASIL_CHANGE:wallyhao\r?$} {}
       timeout { fail "change-password initial login marker timeout" }
       eof { fail "login exited before change-password initial login" }
     }
@@ -60,13 +60,13 @@ let
       timeout { fail "passwd new-password prompt timeout" }
       eof { fail "passwd exited before new-password prompt" }
     }
-    send -- "ember-test-pass\r"
+    send -- "yggdrasil-test-pass\r"
     expect {
       -re {[Rr]etype new.*[Pp]assword:} {}
       timeout { fail "passwd retype-password prompt timeout" }
       eof { fail "passwd exited before retype-password prompt" }
     }
-    send -- "ember-test-pass\r"
+    send -- "yggdrasil-test-pass\r"
     expect {
       -re "password updated successfully" {}
       timeout { fail "passwd success message timeout" }
@@ -77,10 +77,10 @@ let
       timeout { fail "shell prompt after passwd timeout" }
       eof { fail "shell exited after passwd" }
     }
-    send -- {printf 'EMBER_%s:%s\n' CHANGED "$(id -un)"}
+    send -- {printf 'YGGDRASIL_%s:%s\n' CHANGED "$(id -un)"}
     send -- "\r"
     expect {
-      -re {(?n)^EMBER_CHANGED:wallyhao\r?$} {}
+      -re {(?n)^YGGDRASIL_CHANGED:wallyhao\r?$} {}
       timeout { fail "post-passwd shell marker timeout" }
       eof { fail "shell exited before post-passwd marker" }
     }
@@ -133,7 +133,7 @@ let
         assert_password_state(new_hash)
 
     with subtest("new password is effective immediately and old password is rejected"):
-        machine.succeed("printf '%s\\n' 'ember-test-pass' | runuser -u wallyhao -- env HOME=/home/wallyhao sudo -k -S -p ':' true")
+        machine.succeed("printf '%s\\n' 'yggdrasil-test-pass' | runuser -u wallyhao -- env HOME=/home/wallyhao sudo -k -S -p ':' true")
         machine.fail("printf '%s\\n' \"kl;'\" | runuser -u wallyhao -- env HOME=/home/wallyhao sudo -k -S -p ':' true")
         machine.succeed("env LC_ALL=C ${loginNew}")
         machine.succeed("env LC_ALL=C ${loginWrongShouldFail}")
@@ -156,7 +156,7 @@ let
         assert_password_state(new_hash)
         machine.succeed("env LC_ALL=C ${loginOldShouldFail}")
         machine.succeed("env LC_ALL=C ${loginNew}")
-        machine.succeed("printf '%s\\n' 'ember-test-pass' | runuser -u wallyhao -- env HOME=/home/wallyhao sudo -k -S -p ':' true")
+        machine.succeed("printf '%s\\n' 'yggdrasil-test-pass' | runuser -u wallyhao -- env HOME=/home/wallyhao sudo -k -S -p ':' true")
 
     machine.reboot()
     machine.wait_for_unit("multi-user.target")
@@ -181,7 +181,7 @@ import ./common.nix {
     pkgs
     inventory
     ;
-  name = "ember-vm-accounts";
+  name = "yggdrasil-vm-accounts";
   inherit extraTestScript;
   extraSystemConfig =
     {

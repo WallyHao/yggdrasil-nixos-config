@@ -1,17 +1,17 @@
 # Adapted from Folio's fuzzel renderer.
 { config, lib, ... }:
 let
-  c = config.ember.appearance.colors;
+  c = config.yggdrasil.appearance.colors;
   hex = key: lib.removePrefix "#" c.${key} + "ff";
 in
 {
-  config = lib.mkIf config.ember.desktop.enable {
+  config = lib.mkIf config.yggdrasil.desktop.enable {
     programs.fuzzel = {
       enable = true;
       settings = {
         main = {
           icons-enabled = false;
-          font = config.ember.desktop.terminalFont;
+          font = "${config.yggdrasil.desktop.fontFamily}:size=${toString config.stylix.fonts.sizes.popups}";
           dpi-aware = false;
           prompt = "Search> ";
           match-counter = true;

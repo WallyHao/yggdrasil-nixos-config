@@ -3,7 +3,7 @@
   ...
 }:
 {
-  options.ember.isaac.enable = lib.mkOption {
+  options.yggdrasil.isaac.enable = lib.mkOption {
     type = lib.types.bool;
     default = false;
     description = ''

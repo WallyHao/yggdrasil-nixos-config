@@ -5,7 +5,7 @@
 }:
 let
   persistRoot = "/persist";
-  home = config.ember.userHome;
+  home = config.yggdrasil.userHome;
 
   earlyDirectories = [
     "${persistRoot}/etc"
@@ -99,7 +99,7 @@ in
 
   # The regular preservation mount units start before tmpfiles, so the
   # persistent source directories must already exist in initrd.
-  boot.initrd.systemd.tmpfiles.settings.ember-persist = lib.genAttrs sysrootPaths (_path: {
+  boot.initrd.systemd.tmpfiles.settings.yggdrasil-persist = lib.genAttrs sysrootPaths (_path: {
     d = {
       user = "root";
       group = "root";

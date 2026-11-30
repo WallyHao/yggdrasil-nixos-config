@@ -4,12 +4,12 @@
   ...
 }:
 let
-  cfg = config.ember;
+  cfg = config.yggdrasil;
 in
 {
   home-manager = {
     # Preserve regular user files when HM first takes ownership during migration.
-    backupFileExtension = "pre-ember";
+    backupFileExtension = "pre-yggdrasil";
     useGlobalPkgs = true;
     useUserPackages = true;
     extraSpecialArgs = {

@@ -1,5 +1,5 @@
 # nmtui and other newt frontends read their widget palette from NEWT_COLORS.
-# This applies the Emberlight scheme to every newt TUI in the system.
+# Apply the selected Base16 scheme to every newt TUI in the system.
 { config, lib, ... }:
 let
   c = config.lib.stylix.colors.withHashtag;

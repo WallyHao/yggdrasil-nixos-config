@@ -1,9 +1,9 @@
 /*
- * Emberlight highlight.js palette for markdown-preview.nvim.
+ * Mulberry highlight.js palette for markdown-preview.nvim.
  *
  * Concatenated after the plugin's own highlight.css (GitHub light theme),
  * overriding every hardcoded colour. `@baseXX@` tokens are replaced with
- * config.ember.appearance.colors at build time.
+ * config.yggdrasil.appearance.colors at build time.
  */
 
 .hljs {

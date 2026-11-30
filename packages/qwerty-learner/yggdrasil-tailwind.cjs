@@ -1,4 +1,4 @@
-const { colors } = require('./ember-theme.json');
+const { colors } = require('./yggdrasil-theme.json');
 
 function channels(hex) {
   return [1, 3, 5].map((offset) => parseInt(hex.slice(offset, offset + 2), 16));
@@ -29,7 +29,7 @@ function ramp(color, midtone) {
 const accent = ramp(base08, mix(base08, base0F, 0.25));
 const accentRoles = { indigo: base0A, blue: base0D, sky: base0C, green: base0B, red: base08, orange: base09, amber: base0A, yellow: base0A, purple: base0E };
 const foreground = Object.fromEntries(Object.keys(accentRoles).map((name) => {
-  const value = `rgb(var(--ember-${name}-text) / <alpha-value>)`;
+  const value = `rgb(var(--yggdrasil-${name}-text) / <alpha-value>)`;
   return [name, { 400: value, 500: value, 600: value, 700: value }];
 }));
 
@@ -37,7 +37,7 @@ function accentsFor(dark) {
   return Object.fromEntries(Object.entries(accentRoles).map(([name, color]) => {
     const adjusted = name === 'indigo' ? (dark ? color : base0F)
       : dark ? mix(color, base07, 0.78) : mix(color, base00, 0.57);
-    return [`--ember-${name}-text`, channels(adjusted).join(' ')];
+    return [`--yggdrasil-${name}-text`, channels(adjusted).join(' ')];
   }));
 }
 
@@ -57,11 +57,11 @@ module.exports = {
   },
   plugins: [({ addBase }) => addBase({
     ':root': {
-      '--ember-background': base07, '--ember-foreground': base00, '--ember-highlight': base0F,
-      '--ember-shadow': channels(base0F).join(', '), ...accentsFor(false),
+      '--yggdrasil-background': base07, '--yggdrasil-foreground': base00, '--yggdrasil-highlight': base0F,
+      '--yggdrasil-shadow': channels(base0F).join(', '), ...accentsFor(false),
     },
     'html.dark': {
-      '--ember-background': base00, '--ember-foreground': base06, '--ember-highlight': base0A,
+      '--yggdrasil-background': base00, '--yggdrasil-foreground': base06, '--yggdrasil-highlight': base0A,
       ...accentsFor(true),
     },
   })],

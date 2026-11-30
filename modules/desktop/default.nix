@@ -5,46 +5,38 @@
   ...
 }:
 {
-  options.ember.desktop.enable = lib.mkOption {
+  options.yggdrasil.desktop.enable = lib.mkOption {
     type = lib.types.bool;
-    default = osConfig.ember.desktop.enable or true;
+    default = osConfig.yggdrasil.desktop.enable or true;
     description = "Bridge the system desktop switch into the Home Manager environment.";
   };
 
-  options.ember.desktop.ignoreDrmDevice = lib.mkOption {
+  options.yggdrasil.desktop.ignoreDrmDevice = lib.mkOption {
     type = lib.types.nullOr lib.types.str;
-    default = osConfig.ember.hardware.ignoreDrmDevice or null;
+    default = osConfig.yggdrasil.hardware.ignoreDrmDevice or null;
     description = ''
       DRM device path Niri should ignore. Defaults to the host hardware policy;
       leave null on a machine whose discrete GPU drives the display.
     '';
   };
 
-  options.ember.desktop.modifier = lib.mkOption {
+  options.yggdrasil.desktop.modifier = lib.mkOption {
     type = lib.types.str;
     default = "Super";
     description = "Niri modifier name used by the managed keybindings.";
   };
 
-  options.ember.desktop.terminalFont = lib.mkOption {
+  options.yggdrasil.desktop.fontFamily = lib.mkOption {
     type = lib.types.str;
-    default = "LXGW WenKai Mono GB:size=18";
-    description = "Foot font string (`family:size=N`); the single source for every desktop font.";
-  };
-
-  options.ember.desktop.fontFamily = lib.mkOption {
-    type = lib.types.str;
-    default = lib.head (lib.splitString ":size=" config.ember.desktop.terminalFont);
+    default = config.stylix.fonts.monospace.name;
+    readOnly = true;
     description = "Font family for the bar, notifications and input method.";
   };
 
-  options.ember.desktop.fontSize = lib.mkOption {
+  options.yggdrasil.desktop.fontSize = lib.mkOption {
     type = lib.types.int;
-    default =
-      if lib.hasInfix ":size=" config.ember.desktop.terminalFont then
-        lib.toInt (lib.last (lib.splitString ":size=" config.ember.desktop.terminalFont))
-      else
-        18;
+    default = config.stylix.fonts.sizes.desktop;
+    readOnly = true;
     description = "Point size for the bar, notifications and input method.";
   };
 

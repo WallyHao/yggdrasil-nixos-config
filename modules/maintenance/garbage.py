@@ -1,4 +1,4 @@
-"""Plan and run Ember's system-profile maintenance."""
+"""Plan and run Yggdrasil's system-profile maintenance."""
 import fcntl
 import hashlib
 import json
@@ -11,7 +11,7 @@ import subprocess
 
 PROFILE = Path("/nix/var/nix/profiles/system")
 SYSTEMS = {"booted": Path("/run/booted-system"), "active": Path("/run/current-system")}
-LOCK = Path("/run/ember-nix-gc.lock")
+LOCK = Path("/run/yggdrasil-nix-gc.lock")
 
 
 def plan():

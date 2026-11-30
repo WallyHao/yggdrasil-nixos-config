@@ -4,10 +4,10 @@
   ...
 }:
 let
-  cfg = config.ember;
+  cfg = config.yggdrasil;
 in
 {
-  options.ember = {
+  options.yggdrasil = {
     hostName = lib.mkOption {
       type = lib.types.str;
       description = "Target hostname, supplied only by the inventory.";

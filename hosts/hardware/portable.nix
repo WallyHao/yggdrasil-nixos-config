@@ -1,4 +1,4 @@
-# Machine-independent driver closure for the supported Ember machines:
+# Machine-independent driver closure for the supported Yggdrasil machines:
 # the Intel i7-13650HX / RTX 4060 laptop and the AMD Ryzen 7 9700X /
 # RTX 3090 desktop. Kernel PCI matching selects the driver; no fixed PCI
 # addresses, PRIME wiring, DRM card numbers or render-device overrides live

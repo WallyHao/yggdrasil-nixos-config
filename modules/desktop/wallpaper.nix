@@ -5,10 +5,10 @@
   ...
 }:
 {
-  config = lib.mkIf config.ember.desktop.enable {
-    systemd.user.services.ember-wallpaper = {
+  config = lib.mkIf config.yggdrasil.desktop.enable {
+    systemd.user.services.yggdrasil-wallpaper = {
       Unit = {
-        Description = "Emberlight solid background";
+        Description = "Yggdrasil solid background";
         PartOf = [ "graphical-session.target" ];
         After = [
           "graphical-session.target"
@@ -16,7 +16,7 @@
         ];
       };
       Service = {
-        ExecStart = "${pkgs.swaybg}/bin/swaybg -c ${config.ember.appearance.colors.base00}";
+        ExecStart = "${pkgs.swaybg}/bin/swaybg -c ${config.yggdrasil.appearance.colors.base00}";
         Restart = "on-failure";
         RestartSec = 2;
       };

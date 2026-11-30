@@ -1,33 +1,33 @@
 {
-  hosts.ember = {
+  hosts.huginn = {
     system = "x86_64-linux";
-    hostName = "ember";
+    hostName = "huginn";
     stateVersion = "26.11";
-    hostModule = ../hosts/ember;
+    hostModule = ../hosts/huginn;
     # Shared driver closure first, then the machine's observed facts and
     # overrides. This is the only place that selects hardware policy.
     hardwareModules = [
       ../hosts/hardware/portable.nix
-      ../hosts/ember/hardware.nix
+      ../hosts/huginn/hardware.nix
     ];
     users = [ "wallyhao" ];
-    storage = import ../hosts/ember/storage-spec.nix;
+    storage = import ../hosts/huginn/storage-spec.nix;
   };
 
   # AMD Ryzen 7 9700X / RTX 3090 desktop recorded in the Folio configuration.
   # Storage stays unbound until its disk identity and layout are inspected, so
   # deployment remains gated in lib/deployment.nix.
-  hosts.forge = {
+  hosts.mjolnir = {
     system = "x86_64-linux";
-    hostName = "forge";
+    hostName = "mjolnir";
     stateVersion = "26.11";
-    hostModule = ../hosts/forge;
+    hostModule = ../hosts/mjolnir;
     hardwareModules = [
       ../hosts/hardware/portable.nix
-      ../hosts/forge/hardware.nix
+      ../hosts/mjolnir/hardware.nix
     ];
     users = [ "wallyhao" ];
-    storage = import ../hosts/forge/storage-spec.nix;
+    storage = import ../hosts/mjolnir/storage-spec.nix;
   };
 
   users.wallyhao = {

@@ -16,12 +16,12 @@
 
   # Steam/Proton stack on the RTX 3090. The current monitor is on the AMD
   # iGPU output, so games use the same PRIME render-offload path as the
-  # laptop; hosts/forge/hardware.nix owns the bus IDs.
-  ember.gaming = {
+  # laptop; hosts/mjolnir/hardware.nix owns the bus IDs.
+  yggdrasil.gaming = {
     enable = true;
     nvidiaOffload = true;
   };
 
   # Primary Isaac Sim / Isaac Lab machine (RTX 3090).
-  ember.isaac.enable = true;
+  yggdrasil.isaac.enable = true;
 }

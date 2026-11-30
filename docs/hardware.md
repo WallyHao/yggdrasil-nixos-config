@@ -1,14 +1,14 @@
 # Hardware
 
-Ember supports two physical machines. Hardware policy is split into a shared
+Yggdrasil supports two physical machines. Hardware policy is split into a shared
 driver closure (`hosts/hardware/portable.nix`) and a per-host overlay
 (`hosts/<name>/hardware.nix`). The inventory selects both explicitly; Nix
 evaluation never probes the running machine.
 
 | Host | Machine | CPU | Graphics | Role |
 | --- | --- | --- | --- | --- |
-| `ember` | Lenovo Legion Y7000 IRX9 (83JJ) | Intel Core i7-13650HX | Intel iGPU + RTX 4060 Laptop | hybrid laptop |
-| `forge` | MSI MAG B650M MORTAR WIFI | AMD Ryzen 7 9700X | AMD integrated graphics + RTX 3090 | desktop |
+| `huginn` | Lenovo Legion Y7000 IRX9 (83JJ) | Intel Core i7-13650HX | Intel iGPU + RTX 4060 Laptop | hybrid laptop |
+| `mjolnir` | MSI MAG B650M MORTAR WIFI | AMD Ryzen 7 9700X | AMD integrated graphics + RTX 3090 | desktop |
 
 The shared closure enables both Intel and AMD microcode, `i915` and `amdgpu`
 early KMS, the 32-bit graphics stack, and one NVIDIA open kernel module with
@@ -35,10 +35,10 @@ Anything that depends on the physical machine stays in the host overlay:
 - the CPU-specific KVM module;
 - TLP platform profiles and battery settings.
 
-## Ember observed hardware
+## Huginn observed hardware
 
 These facts describe the laptop. The storage layout is declared separately in
-`hosts/ember/storage-layout.nix`.
+`hosts/huginn/storage.nix`.
 
 | Item | Observed |
 | --- | --- |
@@ -63,7 +63,7 @@ The old system's NVIDIA version was 595.112.07. The new configuration does not
 pin that version and uses the locked nixpkgs default branch with the open
 kernel module.
 
-### Ember-specific policy
+### Yggdrasil-specific policy
 
 - PRIME render offload: Intel `PCI:0:2:0`, NVIDIA `PCI:1:0:0`; the iGPU drives
   the panel and the dGPU renders on request.
@@ -75,7 +75,7 @@ kernel module.
 - `kvm-intel` is loaded explicitly; TLP keeps the Lenovo platform profile and
   battery policy.
 
-## Forge recorded hardware
+## Mjolnir recorded hardware
 
 The desktop is recorded from the Folio configuration. These values are
 declaration data, not a fresh observation from this repository:
@@ -88,13 +88,13 @@ declaration data, not a fresh observation from this repository:
 | Discrete GPU | NVIDIA RTX 3090 |
 | Wi-Fi | RZ616 / MediaTek MT7922 class adapter |
 | Ethernet | Realtek RTL8125 2.5GbE |
-| Storage | External ZHITAI 1 TB USB SSD, bound in `hosts/forge/storage-spec.nix`; internal NVMe excluded |
+| Storage | External ZHITAI 1 TB USB SSD, bound in `hosts/mjolnir/storage-spec.nix`; internal NVMe excluded |
 
-### Forge-specific policy
+### Mjolnir-specific policy
 
 - PRIME render offload: the monitor is connected to the motherboard DP output,
   so `amdgpu` drives the display and the RTX 3090 renders on request.
-  `hosts/forge/hardware.nix` declares `amdgpuBusId = "PCI:16:0:0"` and
+  `hosts/mjolnir/hardware.nix` declares `amdgpuBusId = "PCI:16:0:0"` and
   `nvidiaBusId = "PCI:1:0:0"` (decimal bus IDs: `0000:10:00.0` and
   `0000:01:00.0`).
 - No fine-grained NVIDIA power management; the host uses the offload wrapper
@@ -104,7 +104,7 @@ declaration data, not a fresh observation from this repository:
   profile keys are declared.
 
 If the monitors are moved to the RTX 3090 outputs, remove the PRIME block and
-set `ember.gaming.nvidiaOffload = false`. CUDA/compute workloads do not require
+set `yggdrasil.gaming.nvidiaOffload = false`. CUDA/compute workloads do not require
 either change.
 
 ## Hardware report (nixos-facter)
@@ -113,8 +113,8 @@ Each host activates `nixos-facter` automatically once a report exists next to
 its hardware overlay. Generate the report on the installed host, as root:
 
 ```sh
-sudo nixos-facter --hardware cpu,memory,pci,bios -o hosts/ember/facter.json
-sudo nixos-facter --hardware cpu,memory,pci,bios -o hosts/forge/facter.json
+sudo nixos-facter --hardware cpu,memory,pci,bios -o hosts/huginn/facter.json
+sudo nixos-facter --hardware cpu,memory,pci,bios -o hosts/mjolnir/facter.json
 ```
 
 The restricted probe set deliberately omits serials, MAC addresses and block
@@ -129,7 +129,7 @@ addresses, block device paths or account data.
 ## Storage
 
 The internal NVMe of the laptop (`0000:06:00.0`, 476.9 GiB) carries the layout
-declared in `hosts/ember/storage-layout.nix`: a `hearth-esp` partition formatted
+declared in `hosts/huginn/storage.nix`: a `hearth-esp` partition formatted
 as `HEARTH_EFI` at `/boot`, and a `hearth-system` Btrfs partition labelled
 `HEARTH_SYSTEM` providing the `@nix` and `@persist` subvolumes, while `/` stays
 a tmpfs. Those labels and the by-id identifiers are intentional compatibility
@@ -137,7 +137,7 @@ state; do not rename or re-partition them.
 
 The desktop uses a separate external ZHITAI 1 TB USB SSD
 (`usb-ZHITAI_SPIRIT_PREMIUM_ZTE51T0AL262824228-0:0`). Its layout is declared in
-`hosts/forge/storage-layout.nix`: an `ember-esp` partition formatted as
+`hosts/mjolnir/storage.nix`: an `ember-esp` partition formatted as
 `EMBER_EFI` at `/boot`, and an `ember-system` Btrfs partition labelled
 `EMBER_SYSTEM` providing the `@nix` and `@persist` subvolumes, while `/` stays a
 tmpfs. The internal 2 TB NVMe holds unrelated Windows/data partitions and is
@@ -146,7 +146,7 @@ the port.
 
 A conventional persistent root still requires a different layout module and
 adjustments to `modules/system/persistence.nix`. Do not point
-`hosts/forge/storage-spec.nix` at the laptop's NVMe identifiers.
+`hosts/mjolnir/storage-spec.nix` at the laptop's NVMe identifiers.
 
 No serial number, WWN, filesystem UUID or secret is recorded here, and device
 names are not stable identities: layouts are bound by declaration and label,

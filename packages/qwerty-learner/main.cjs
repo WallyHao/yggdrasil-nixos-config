@@ -2,7 +2,7 @@ const { app, BrowserWindow, nativeTheme, net, protocol, shell } = require('elect
 const { mkdirSync } = require('node:fs');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
-const { colors, polarity } = require('./ember-theme.json');
+const { colors, polarity } = require('./yggdrasil-theme.json');
 
 // Keep the origin and profile stable across Nix store paths and upgrades.
 const scheme = 'qwerty';

@@ -34,7 +34,7 @@ in
       # `path:` includes untracked files, matching how this repository is
       # built and tested. Keeping the flake here works from any shell,
       # including zsh, which does not source /etc/profile.
-      config_location = "path:${config.ember.userHome}/Workspace/ember-nixos-config";
+      config_location = "path:${config.yggdrasil.userHome}/Workspace/yggdrasil-nixos-config";
       apply = {
         reexec_as_root = true;
         use_git_commit_msg = true;

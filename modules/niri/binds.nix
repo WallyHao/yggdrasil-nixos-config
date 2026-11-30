@@ -46,7 +46,7 @@ in
   "${modifier}+D" = spawn "Open application launcher" actions.launcher;
   "${modifier}+V" = spawn "Open clipboard history" actions.clipboard;
   "${modifier}+C" = spawn "Toggle quick settings" actions.controlCenter;
-  "${modifier}+P" = spawn "Open control menu" [ "ember-control" ];
+  "${modifier}+P" = spawn "Open control menu" [ "yggdrasil-control" ];
   "${modifier}+Y" = spawn "Open Yazi" actions.fileManager;
 
   "${modifier}+Q" = bind "Close window" { close-window = { }; };
@@ -75,10 +75,6 @@ in
       "-c"
       ''
         set -eu
-        if ! command -v grim >/dev/null 2>&1 || ! command -v slurp >/dev/null 2>&1; then
-          printf '%s\n' 'Screenshot tools are not installed yet. Run: just apps' >&2
-          exit 0
-        fi
         if command -v satty >/dev/null 2>&1; then
           grim -g "$(slurp)" - | satty --filename -
         else
@@ -98,14 +94,14 @@ in
   "${modifier}+Shift+Right" = bind "Move column right" { move-column-right = { }; };
 
   "${modifier}+Shift+E" = spawn "Confirm logout" [
-    "ember-session"
+    "yggdrasil-session"
     "logout"
   ];
   "${modifier}+L" = spawn "Lock screen" [
     "systemctl"
     "--user"
     "start"
-    "ember-lock.service"
+    "yggdrasil-lock.service"
   ];
   "${modifier}+Shift+R" = spawn "Open session actions (reboot confirmation)" (
     actions.session ++ [ "reboot" ]

@@ -19,7 +19,7 @@ let
 
   hostResult = (import ../../lib/mk-host.nix) {
     inherit inputs inventory;
-    hostName = "ember";
+    hostName = "huginn";
     hardwareModules = [ ../fixtures/hardware.nix ];
     storageModule = null;
   };
@@ -88,12 +88,12 @@ makeDiskoTest {
 
     # The VM has no real GPU. Keep Steam and the 32-bit graphics stack out of
     # every VM closure: they would dominate build time and prove nothing on
-    # virtio-gpu. Production keeps ember.gaming.enable at its default.
-    ember.gaming.enable = pkgs.lib.mkForce false;
+    # virtio-gpu. Production keeps yggdrasil.gaming.enable at its default.
+    yggdrasil.gaming.enable = pkgs.lib.mkForce false;
 
     # Isaac needs a real CUDA/Vulkan device and a large FHS closure; it cannot
     # be exercised here. Host activation keeps the user's declared value.
-    ember.isaac.enable = pkgs.lib.mkForce false;
+    yggdrasil.isaac.enable = pkgs.lib.mkForce false;
 
     # Test-only tooling for real PAM/TTY login checks. It is not part of the
     # target system package set.

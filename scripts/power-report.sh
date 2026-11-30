@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Ember power diagnostic report. Read-only: no tunables, services or files
+# Yggdrasil power diagnostic report. Read-only: no tunables, services or files
 # outside the report directory are modified.
 #
 # Usage:
@@ -9,7 +9,7 @@
 #                                            # also diff against an older report
 #   OUT=/path sudo ./scripts/power-report.sh # custom output directory
 #
-# Output (default /tmp/ember-power-report-<timestamp>/):
+# Output (default /tmp/yggdrasil-power-report-<timestamp>/):
 #   report.md      all readings, one file
 #   powertop.md    powertop report (Markdown, embedded below)
 #   powertop.csv   powertop machine-readable fallback
@@ -62,7 +62,7 @@ while [ "$#" -gt 0 ]; do
   esac
 done
 
-OUT=${OUT:-/tmp/ember-power-report-$(date +%Y%m%d-%H%M%S)}
+OUT=${OUT:-/tmp/yggdrasil-power-report-$(date +%Y%m%d-%H%M%S)}
 mkdir -p "$OUT"
 BODY="$OUT/body.md"
 SUMMARY="$OUT/summary.md"
@@ -357,7 +357,7 @@ if [ -n "$BASELINE" ] && [ -f "$BASELINE/report.md" ]; then
 fi
 
 {
-  echo "# Ember power report"
+  echo "# Yggdrasil power report"
   echo
   echo "- generated: $(date -Is)"
   echo "- host: $(hostname) / $(uname -r)"

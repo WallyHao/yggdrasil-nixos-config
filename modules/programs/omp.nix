@@ -5,10 +5,10 @@
   ...
 }:
 let
-  c = config.ember.appearance.colors;
+  c = config.yggdrasil.appearance.colors;
 
   theme = {
-    name = "emberlight";
+    name = "yggdrasil";
     vars = {
       fg = c.base05;
       bright = c.base06;
@@ -103,30 +103,30 @@ in
 {
   # OMP owns writable settings/auth/session files. Its binary belongs to the
   # independent software profile; never symlink its credentials into the store.
-  home.activation.emberOmpState = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+  home.activation.yggdrasilOmpState = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
     run ${pkgs.coreutils}/bin/install -d -m 700 "$HOME/.omp" "$HOME/.omp/agent"
   '';
 
   # The palette is a managed file; the selected theme name lives in OMP's
   # writable config, so activation updates just that key and preserves the rest.
-  home.file.".omp/agent/themes/emberlight.json".text = builtins.toJSON theme;
+  home.file.".omp/agent/themes/yggdrasil.json".text = builtins.toJSON theme;
 
-  home.activation.emberOmpTheme = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+  home.activation.yggdrasilOmpTheme = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
     ompConfig="$HOME/.omp/agent/config.yml"
     ${pkgs.coreutils}/bin/install -d -m 700 "$HOME/.omp/agent"
     if [ ! -e "$ompConfig" ]; then
       umask 077
-      printf 'theme:\n  dark: emberlight\n' > "$ompConfig"
-    elif [ "$(${pkgs.yq-go}/bin/yq -r '.theme.dark // ""' "$ompConfig" 2>/dev/null || true)" != "emberlight" ]; then
-      ${pkgs.yq-go}/bin/yq -i '.theme.dark = "emberlight"' "$ompConfig" ||
-        echo "warning: could not select the emberlight OMP theme in $ompConfig" >&2
+      run ${pkgs.coreutils}/bin/install -m 600 ${pkgs.writeText "omp-theme-default.yml" "theme:\n  dark: yggdrasil\n  light: yggdrasil\n"} "$ompConfig"
+    elif [ "$(${pkgs.yq-go}/bin/yq -r '.theme.dark == "yggdrasil" and .theme.light == "yggdrasil"' "$ompConfig" 2>/dev/null || true)" != "true" ]; then
+      run ${pkgs.yq-go}/bin/yq -i '.theme.dark = "yggdrasil" | .theme.light = "yggdrasil"' "$ompConfig" ||
+        echo "warning: could not select the Yggdrasil OMP theme in $ompConfig" >&2
     fi
   '';
 
   # OMP discovers every skill as <root>/<name>/SKILL.md at startup. Keep the
   # Documents skills root registered in the writable config without dropping
   # other custom roots the user adds at runtime.
-  home.activation.emberOmpSkills = lib.hm.dag.entryAfter [ "emberOmpTheme" ] ''
+  home.activation.yggdrasilOmpSkills = lib.hm.dag.entryAfter [ "yggdrasilOmpTheme" ] ''
     ompConfig="$HOME/.omp/agent/config.yml"
     skillsDir="$HOME/Documents/skills"
     ${pkgs.yq-go}/bin/yq -i \

@@ -17,13 +17,13 @@ let
   };
 in
 {
-  options.ember.appearance.login = lib.mkOption {
+  options.yggdrasil.appearance.login = lib.mkOption {
     type = lib.types.attrsOf lib.types.str;
     readOnly = true;
     description = "Login roles resolved against the native Stylix console palette.";
   };
   config = {
-    ember.appearance.login = {
+    yggdrasil.appearance.login = {
       theme = lib.concatStringsSep ";" (lib.mapAttrsToList (key: value: "${key}=${value}") roles);
       logoPrimary = "${esc}[33m";
       logoSecondary = "${esc}[31m";
@@ -36,7 +36,7 @@ in
           && lib.toLower (builtins.elemAt config.console.colors 0) == c.base00
           && lib.toLower (builtins.elemAt config.console.colors 1) == c.base08
           && lib.toLower (builtins.elemAt config.console.colors 3) == c.base0A;
-        message = "Login ANSI roles must match the locked Stylix Emberlight console mapping.";
+        message = "Login ANSI roles must match the Stylix console mapping.";
       }
     ];
   };

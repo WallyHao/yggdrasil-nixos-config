@@ -13,14 +13,14 @@ let
 
   preview = mkHost {
     inherit inputs inventory;
-    hostName = "ember";
-    hardwareModules = inventory.hosts.ember.hardwareModules;
+    hostName = "huginn";
+    hardwareModules = inventory.hosts.huginn.hardwareModules;
     storageModule = ../fixtures/storage.nix;
   };
 
   unboundDeployment = import ../../lib/deployment.nix {
     inventory = lib.recursiveUpdate inventory {
-      hosts.ember.storage = {
+      hosts.huginn.storage = {
         targetDisk = null;
         layoutModule = null;
         layoutConfirmed = false;
@@ -30,7 +30,7 @@ let
 
   checks = {
     storage-bound = deployment.storageBound && deployment.installable;
-    # The serializable deployment state consumed by `scripts/ember info`.
+    # The serializable deployment state consumed by `scripts/yggdrasil info`.
     storage-reason = deployment.reason != "" && deployment.storageBound == deployment.installable;
     unbound-target-gate = !unboundDeployment.storageBound && !unboundDeployment.installable;
   };
@@ -52,7 +52,7 @@ let
       };
     };
     hosts = inventory.hosts // {
-      ember = inventory.hosts.ember // {
+      huginn = inventory.hosts.huginn // {
         users = [
           "wallyhao"
           "wallyhao2"
@@ -62,14 +62,14 @@ let
   };
   missingUserInventory = inventory // {
     hosts = inventory.hosts // {
-      ember = inventory.hosts.ember // {
+      huginn = inventory.hosts.huginn // {
         users = [ "missing" ];
       };
     };
   };
   partialStorageInventory = inventory // {
     hosts = inventory.hosts // {
-      ember = inventory.hosts.ember // {
+      huginn = inventory.hosts.huginn // {
         storage = {
           targetDisk = "/dev/vda";
           layoutModule = null;
@@ -81,7 +81,7 @@ let
 
   emptyHardwareInventory = inventory // {
     hosts = inventory.hosts // {
-      ember = inventory.hosts.ember // {
+      huginn = inventory.hosts.huginn // {
         hardwareModules = [ ];
       };
     };
@@ -89,8 +89,8 @@ let
 
   duplicateHostnameInventory = inventory // {
     hosts = inventory.hosts // {
-      forge = inventory.hosts.forge // {
-        hostName = "ember";
+      mjolnir = inventory.hosts.mjolnir // {
+        hostName = "huginn";
       };
     };
   };
@@ -133,7 +133,7 @@ let
   negativeNames = map (x: x) negative;
 in
 if failed != [ ] then
-  throw "ember eval contracts failed: ${builtins.concatStringsSep ", " failed}"
+  throw "yggdrasil eval contracts failed: ${builtins.concatStringsSep ", " failed}"
 else
   checks
   // {

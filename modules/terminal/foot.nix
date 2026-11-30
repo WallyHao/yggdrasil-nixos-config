@@ -7,24 +7,19 @@ let
   stylix = config.lib.stylix.colors;
 in
 {
-  config = lib.mkIf config.ember.desktop.enable {
+  config = lib.mkIf config.yggdrasil.desktop.enable {
     programs.foot = {
       enable = true;
       server.enable = false;
       settings = {
-        # Stylix's native Foot target owns the colour table, alpha and
-        # dpi-aware. Ember keeps its font and padding explicitly.
-        main = {
-          font = config.ember.desktop.terminalFont;
-          pad = "15x15";
-        };
+        main.pad = "15x15";
 
         cursor = {
           style = "block";
           blink = "no";
         };
 
-        colors-dark = {
+        "colors-${config.stylix.polarity}" = {
           cursor = "${stylix.base00} ${stylix.base05}";
           selection-background = stylix.base02;
           selection-foreground = stylix.base05;

@@ -2,7 +2,7 @@
 {
   networking.networkmanager.enable = true;
   networking.networkmanager.dns = "systemd-resolved";
-  # Reuse only connection DATA from Folio; retain Ember's resolved/NM policy. TLP keeps
+  # Reuse only connection DATA from Folio; retain Yggdrasil's resolved/NM policy. TLP keeps
   # ownership of the laptop's explicit AC/BAT power policy.
   networking.networkmanager.wifi.backend = "wpa_supplicant";
   # TLP owns the AC/BAT Wi-Fi power policy (WIFI_PWR_ON_BAT=on). NM must not

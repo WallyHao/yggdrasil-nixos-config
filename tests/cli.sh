@@ -3,7 +3,7 @@
 set -euo pipefail
 project=$(cd "$(dirname "$0")/.." && pwd)
 # shellcheck disable=SC1091
-source "$project/scripts/ember"
+source "$project/scripts/yggdrasil"
 temporary=$(mktemp -d)
 trap 'rm -rf "$temporary"' EXIT
 repo="$temporary/repo"
@@ -13,8 +13,8 @@ cp "$project/software/bootstrap/legacy-workstations.json" "$repo/software/bootst
 manifest="$HOME/.local/state/nix/profiles/profile/manifest.json"
 calls="$temporary/calls"
 : >"$calls"
-require_ember_user() { :; } # Only this sourced test bypasses the production guard.
-ember-proxy() { printf '%s\0' "$@" >"$temporary/proxy-args"; }
+require_yggdrasil_user() { :; } # Only this sourced test bypasses the production guard.
+yggdrasil-proxy() { printf '%s\0' "$@" >"$temporary/proxy-args"; }
 expect_failure() {
   if "$@"; then
     echo "Expected failure: $*" >&2
@@ -70,7 +70,7 @@ nix() {
       ;;
     'profile add')
       shift 2
-      local priority=5 arg name path
+      local priority=5 arg name path key suffix
       while [ "$#" -gt 0 ]; do
         case "$1" in
           --priority) priority=$2; shift 2 ;;
@@ -83,9 +83,15 @@ nix() {
         name=${arg##*#}
         path=${targets[$name]:-}
         [ -n "$path" ] || return 1
-        jq --arg name "$name" --arg path "$path" --arg url "path:$repo/software" \
+        key=$name
+        suffix=1
+        while jq -e --arg key "$key" '.elements | has($key)' "$manifest" >/dev/null; do
+          key="$name-$suffix"
+          suffix=$((suffix + 1))
+        done
+        jq --arg name "$name" --arg key "$key" --arg path "$path" --arg url "path:$repo/software" \
           --argjson priority "$priority" '
-            .elements[$name] = {
+            .elements[$key] = {
               originalUrl: $url,
               attrPath: "packages.x86_64-linux." + $name,
               storePaths: [$path],
@@ -136,7 +142,7 @@ nix() {
 profile_install_from_repo() { (cd "$repo" && profile_install); }
 
 mkdir -p "$(dirname "$manifest")"
-jq -n --arg url "path:$repo/software" '
+jq -n --arg url "path:$temporary/ember-nixos-config/software" '
   {
     version: 3,
     elements: {
@@ -173,9 +179,17 @@ jq -e '
 grep -q 'profile add .*--priority 3' "$calls"
 grep -q 'profile remove .*workstation' "$calls"
 
-# Matching declaration and entries must not touch the profile.
+# A previous source is replaced with the canonical path.
+jq --arg url "path:$temporary/ember-nixos-config/software" '.elements.gh.originalUrl = $url' \
+  "$manifest" >"$temporary/new"
+mv "$temporary/new" "$manifest"
 printf 'v1\n' >"$repo/software/declaration"
 (cd "$repo" && sha256sum software/declaration >software/bootstrap/fingerprint)
+: >"$calls"
+profile_install_from_repo
+jq -e --arg url "path:$repo/software" \
+  '.elements.gh == null and .elements["gh-1"].originalUrl == $url' "$manifest" >/dev/null
+
 : >"$calls"
 profile_install_from_repo
 if grep -Eq '^build |profile (add|upgrade|remove)' "$calls"; then
@@ -188,7 +202,7 @@ set_desired gh git jq omp
 printf 'v3\n' >"$repo/software/declaration"
 : >"$calls"
 profile_install_from_repo
-jq -e '.elements.zen == null and .elements.gh and .elements.cargo and .elements.uv' "$manifest" >/dev/null
+jq -e '.elements.zen == null and .elements["gh-1"] and .elements.cargo and .elements.uv' "$manifest" >/dev/null
 grep -q 'profile remove .*zen' "$calls"
 
 # A failed build must leave the profile byte-for-byte unchanged.
@@ -213,24 +227,51 @@ cp "$temporary/new" "$manifest"
 printf 'v5\n' >"$repo/software/declaration"
 : >"$calls"
 expect_failure profile_install_from_repo >/dev/null 2>"$temporary/error"
-grep -q 'not managed by Ember' "$temporary/error"
+grep -q 'not managed by Yggdrasil' "$temporary/error"
 jq -e '.elements.gh.originalUrl == "flake:nixpkgs"' "$manifest" >/dev/null
 if grep -Eq 'profile (add|upgrade|remove)' "$calls"; then
   echo 'Manual conflict unexpectedly changed the profile' >&2
   exit 1
 fi
 
+# Moving the CLI into HM removes the old managed entries even if profile/bin
+# contains no jq. A foreign workstation bundle and rolling Codex survive.
+set_desired omp
+jq '.elements.foreign = { originalUrl:"flake:other", attrPath:"packages.x86_64-linux.workstation", storePaths:["/nix/store/manual-yggdrasil-workstation"] }
+    | .elements.codex = { originalUrl:"github:NixOS/nixpkgs/nixos-unstable", attrPath:"legacyPackages.x86_64-linux.codex", storePaths:["/nix/store/manual-codex"] }' \
+  "$manifest" >"$temporary/new"
+mv "$temporary/new" "$manifest"
+rm "$HOME/.local/state/nix/profiles/profile/bin/jq"
+profile_install_from_repo
+jq -e '.elements.foreign and .elements.codex and .elements.omp and (.elements.jq == null)' "$manifest" >/dev/null
+
+(
+  nix() {
+    if [[ "$1 $2" == "profile list" ]]; then cat "$manifest"; else printf '%s\n' "$*" >>"$calls"; fi
+  }
+  : >"$calls"
+  profile_command codex
+  grep -Fx "profile upgrade --profile ${manifest%/*} --refresh --no-update-lock-file codex" "$calls"
+  jq '.elements.codex.originalUrl = "flake:other"' "$manifest" >"$temporary/new"
+  mv "$temporary/new" "$manifest"
+  expect_failure profile_command codex
+  jq 'del(.elements.codex)' "$manifest" >"$temporary/new"
+  mv "$temporary/new" "$manifest"
+  profile_command codex
+  grep -Fx "profile add --profile ${manifest%/*} --refresh --no-update-lock-file github:NixOS/nixpkgs/nixos-unstable#legacyPackages.x86_64-linux.codex" "$calls"
+)
+
 # The public surface is argument-free recipes: the just layer prompts, and the
 # backend receives exactly one non-interactive action.
 mkdir -p "$repo/scripts"
-cat >"$repo/scripts/ember" <<'MOCK'
+cat >"$repo/scripts/yggdrasil" <<'MOCK'
 #!/usr/bin/env bash
-printf '%s\0' "$@" > "${EMBER_TEST_ARGUMENTS:?}"
+printf '%s\0' "$@" > "${YGGDRASIL_TEST_ARGUMENTS:?}"
 MOCK
-chmod +x "$repo/scripts/ember"
-export EMBER_TEST_ARGUMENTS="$temporary/cli-arguments"
+chmod +x "$repo/scripts/yggdrasil"
+export YGGDRASIL_TEST_ARGUMENTS="$temporary/cli-arguments"
 just_cli() { just --justfile "$project/justfile" --working-directory "$repo" "$@"; }
-backend_args() { mapfile -d '' -t forwarded <"$EMBER_TEST_ARGUMENTS"; }
+backend_args() { mapfile -d '' -t forwarded <"$YGGDRASIL_TEST_ARGUMENTS"; }
 expect_cli_failure() {
   if "$@" >/dev/null 2>&1; then
     echo "Expected CLI failure: $*" >&2

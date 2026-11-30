@@ -6,7 +6,7 @@
 { lib, ... }:
 {
   # Activate nixos-facter once a report exists. Generate it on the host with:
-  #   sudo nixos-facter --hardware cpu,memory,pci,bios -o hosts/forge/facter.json
+  #   sudo nixos-facter --hardware cpu,memory,pci,bios -o hosts/mjolnir/facter.json
   hardware.facter.reportPath = lib.mkIf (builtins.pathExists ./facter.json) ./facter.json;
 
   # RZ616/MT7922 Wi-Fi and the RTL8125 Ethernet controller autoload from PCI
@@ -29,7 +29,7 @@
   # render/offload and compute device. Bus IDs are decimal:
   # 0000:10:00.0 -> PCI:16:0:0, 0000:01:00.0 -> PCI:1:0:0.
   # If the monitor is later moved to the RTX 3090, remove this block and set
-  # ember.gaming.nvidiaOffload = false in hosts/forge/default.nix.
+  # yggdrasil.gaming.nvidiaOffload = false in hosts/mjolnir/default.nix.
   hardware.nvidia.prime = {
     offload.enable = true;
     offload.enableOffloadCmd = true;
@@ -37,5 +37,5 @@
     nvidiaBusId = "PCI:1:0:0";
   };
 
-  ember.hardware.kvmModule = "kvm-amd";
+  yggdrasil.hardware.kvmModule = "kvm-amd";
 }

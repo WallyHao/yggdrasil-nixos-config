@@ -1,9 +1,9 @@
 /*
- * Emberlight overrides for the markdown-preview.nvim page.
+ * Mulberry overrides for the markdown-preview.nvim page.
  *
  * Concatenated after the plugin's own markdown.css, so the upstream layout
  * stays intact and only colours/fonts change. `@baseXX@` tokens are replaced
- * with config.ember.appearance.colors at build time.
+ * with config.yggdrasil.appearance.colors at build time.
  */
 
 :root,

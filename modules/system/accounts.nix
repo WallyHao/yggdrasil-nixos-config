@@ -5,7 +5,7 @@
   ...
 }:
 let
-  cfg = config.ember;
+  cfg = config.yggdrasil;
 in
 {
   # userborn exposes /etc/shadow as a symlink to the persistent password
