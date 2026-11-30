@@ -149,10 +149,14 @@
           assert previewCfg.yggdrasil.hardware.kvmModule == "kvm-intel";
           assert previewCfg.hardware.nvidia.prime.offload.enable;
           assert hmCfg.yggdrasil.desktop.ignoreDrmDevice != null;
+          let
+            previewDrv = builtins.unsafeDiscardStringContext previewToplevel.drvPath;
+            mjolnirDrv = builtins.unsafeDiscardStringContext mjolnirToplevel.drvPath;
+          in
           pkgs.runCommand "yggdrasil-hardware-profiles" { } ''
-            # Instantiating both toplevels must not evaluate host-specific
-            # policy into the shared closure.
-            printf '%s\n%s\n' "${previewToplevel.drvPath}" "${mjolnirToplevel.drvPath}" > $out
+            # Record the evaluated paths only. Building either system belongs
+            # to deployment and must not become a check dependency.
+            printf '%s\n%s\n' "${previewDrv}" "${mjolnirDrv}" > $out
           '';
       };
     };

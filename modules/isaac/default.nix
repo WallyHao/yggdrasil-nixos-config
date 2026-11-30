@@ -9,7 +9,7 @@
   ...
 }:
 let
-  packages = import ./src/package.nix { inherit pkgs lib; };
+  packages = import ./src/package.nix { inherit pkgs; };
 in
 {
   options.yggdrasil.isaac.enable = lib.mkOption {

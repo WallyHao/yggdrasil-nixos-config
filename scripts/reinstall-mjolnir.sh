@@ -15,11 +15,13 @@
 # repository (including deleted and untracked files) to the target.
 #
 # The internal NVMe is never referenced. Environment overrides:
-#   TARGET_DISK       by-id path of the USB SSD (default: ZHITAI serial)
+#   TARGET_DISK       by-id path of the USB SSD (default: the disk configured
+#                     for HOST in nixosConfigurations)
 #   TARGET_SERIAL     expected serial (default: ZTE51T0AL262824228)
 #   HOST              nixosConfigurations attribute (default: mjolnir)
 #   SOURCE_HOME       Folio home containing Workspace (default: auto-detected
 #                     from the mounted SYLPHY_ROOT filesystem)
+#   SOURCE_USER       user in the auto-detected Folio home (default: folio)
 #   BACKUP_DIR        backup destination (default:
 #                     /persist/home/wallyhao/backups/forge-workspace)
 #   ALLOW_RELABELED=yes  accept non-SYLPHY labels (retry after a failed format)
@@ -37,10 +39,11 @@ readonly SCRIPT_DIR
 REPO=$(cd -- "$SCRIPT_DIR/.." && pwd)
 readonly REPO
 
-TARGET_DISK=${TARGET_DISK:-/dev/disk/by-id/usb-ZHITAI_SPIRIT_PREMIUM_ZTE51T0AL262824228-0:0}
+TARGET_DISK=${TARGET_DISK:-}
 TARGET_SERIAL=${TARGET_SERIAL:-ZTE51T0AL262824228}
 HOST=${HOST:-mjolnir}
 SOURCE_HOME=${SOURCE_HOME:-}
+SOURCE_USER=${SOURCE_USER:-folio}
 BACKUP_DIR=${BACKUP_DIR:-/persist/home/wallyhao/backups/forge-workspace}
 PROXY_SOURCE=${PROXY_SOURCE:-/persist/var/lib/hearth-proxy}
 PROXY_DATA=${PROXY_DATA:-no}
@@ -106,8 +109,8 @@ Usage: reinstall-mjolnir.sh [all|update|backup|verify|check|install]
                  format the USB SSD, install mjolnir and restore Workspace
   update   build the current checkout and install it on the existing Yggdrasil
            USB without reformatting; sync this repository to the target
-  backup   copy /home/folio/Workspace from the mounted Folio USB to BACKUP_DIR,
-           then verify every file by checksum
+  backup   copy the Folio user's Workspace from the mounted Folio USB to
+           BACKUP_DIR, then verify every file by checksum
   verify   re-verify BACKUP_DIR against the Folio USB when it is mounted;
            otherwise check the recorded tree metadata only
   check    validate the target disk, the backup and the mjolnir disk binding
@@ -115,8 +118,8 @@ Usage: reinstall-mjolnir.sh [all|update|backup|verify|check|install]
   install  resume after a completed backup: format, install and restore
 
 Environment overrides: TARGET_DISK, TARGET_SERIAL, HOST, SOURCE_HOME,
-BACKUP_DIR, ALLOW_RELABELED=yes, FORCE=yes, SOFTWARE=yes, PROXY_DATA=copy,
-PROXY_SOURCE=/persist/var/lib/hearth-proxy,
+SOURCE_USER, BACKUP_DIR, ALLOW_RELABELED=yes, FORCE=yes, SOFTWARE=yes,
+PROXY_DATA=copy, PROXY_SOURCE=/persist/var/lib/hearth-proxy,
 VERIFY=full|metadata (metadata skips the content checksum and is much faster).
 EOF
 }
@@ -136,11 +139,16 @@ detect_source_home() {
   [ -n "$dev" ] || die "no filesystem labeled SYLPHY_ROOT is present; connect the Folio USB or set SOURCE_HOME"
   mnt=$(findmnt -rno TARGET --source "$dev" | head -n1)
   [ -n "$mnt" ] || die "SYLPHY_ROOT is not mounted; mount it or set SOURCE_HOME"
-  SOURCE_HOME=$mnt/home/folio
+  SOURCE_HOME=$mnt/home/$SOURCE_USER
   [ -d "$SOURCE_HOME/Workspace" ] || die "missing $SOURCE_HOME/Workspace"
 }
 
 require_target() {
+  if [ -z "$TARGET_DISK" ]; then
+    TARGET_DISK=$(nix --extra-experimental-features 'nix-command flakes' eval --raw \
+      --no-update-lock-file "path:$REPO#nixosConfigurations.$HOST.config.disko.devices.disk.main.device") ||
+      die "could not resolve the target disk for $HOST; set TARGET_DISK"
+  fi
   [ -b "$TARGET_DISK" ] || die "target disk not found: $TARGET_DISK"
   TARGET_REAL=$(readlink -f -- "$TARGET_DISK")
   [ -b "$TARGET_REAL" ] || die "target disk not found: $TARGET_DISK"
@@ -328,8 +336,8 @@ verify_backup() {
     compare_with_source
   elif dev=$(blkid -L SYLPHY_ROOT 2>/dev/null) &&
     mnt=$(findmnt -rno TARGET --source "$dev" 2>/dev/null | head -n1) &&
-    [ -n "$mnt" ] && [ -d "$mnt/home/folio/Workspace" ]; then
-    SOURCE_HOME=$mnt/home/folio
+    [ -n "$mnt" ] && [ -d "$mnt/home/$SOURCE_USER/Workspace" ]; then
+    SOURCE_HOME=$mnt/home/$SOURCE_USER
     compare_with_source
   else
     log "SYLPHY_ROOT is not mounted; metadata check passed"

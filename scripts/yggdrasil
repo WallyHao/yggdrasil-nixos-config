@@ -367,7 +367,7 @@ scan_grep() {
   if [ "$root" = "$repo" ]; then
     roots=(flake.nix flake lib hosts suites inventory users software scripts tests modules packages)
     if [ "$description" = "host/disk reference" ]; then
-      reviewed_disk='^hosts/huginn/storage-spec[.]nix:[0-9]+:  targetDisk = "/dev/disk/by-id/nvme-eui[.][0-9a-f]{16}";$'
+      reviewed_disk='^hosts/(huginn|mjolnir)/storage-spec[.]nix:[0-9]+:  targetDisk = "/dev/disk/by-id/[^"]+";$'
     fi
   else
     roots=("$root")
@@ -489,9 +489,10 @@ force_check_evals() {
   if command -v nix-eval-jobs >/dev/null 2>&1 && command -v python3 >/dev/null 2>&1; then
     log=$(mktemp)
     err_log=$(mktemp)
-    # Two workers keep the combined memory budget inside a normal CI runner;
-    # the default worker count would exceed available RAM on a many-core host.
-    nix-eval-jobs --workers 2 --flake "path:.#checks.x86_64-linux" >"$log" 2>"$err_log" || failed=1
+    # Two workers keep the combined budget inside a normal CI runner. Give each
+    # 6 GiB: the heaviest checks exceed the 4 GiB default, and restarting them
+    # can leave their .drv paths uninstantiated for the no-build flake check.
+    nix-eval-jobs --workers 2 --max-memory-size 6144 --flake "path:.#checks.x86_64-linux" >"$log" 2>"$err_log" || failed=1
     if [ -s "$err_log" ]; then
       cat "$err_log" >&2
     fi

@@ -156,12 +156,14 @@ subscription caches and logs are not copied, and their contents are never
 printed. `PROXY_SOURCE` overrides the host state directory.
 
 The backup defaults to `/persist/home/wallyhao/backups/forge-workspace`; set
-`BACKUP_DIR` to store it on another filesystem. The script evaluates the
-configured host's `disko` device and refuses to continue unless it equals
-`TARGET_DISK`, so a wrong `HOST` fails before the disk is touched. The user
-software profile is not copied by default; `SOFTWARE=yes` builds it and copies
-the store paths into the target. The default verification reads both copies for
-a full content checksum and can take tens of minutes on the USB SSD;
+`BACKUP_DIR` to store it on another filesystem. `TARGET_DISK` defaults to the
+disk declared for `HOST`; override it only to point at an equivalent device.
+The script evaluates the configured host's `disko` device and refuses to
+continue unless it equals `TARGET_DISK`, so a wrong `HOST` fails before the
+disk is touched. The user software profile is not copied by default;
+`SOFTWARE=yes` builds it and copies the store paths into the target. The default
+verification reads both copies for a full content checksum and can take tens of
+minutes on the USB SSD;
 `VERIFY=metadata` checks sizes and modification times only and is much faster.
 
 Keep the previous system generation and then unmount:

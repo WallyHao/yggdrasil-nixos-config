@@ -1,4 +1,4 @@
-{ pkgs, lib }:
+{ pkgs }:
 let
   environment = import ./environment.nix { inherit pkgs; };
   shell = pkgs.writeShellApplication {
