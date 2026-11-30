@@ -1,2 +1,6 @@
+cargo /nix/store/c2ii5nkzv440xj9igxsd49i8f5y2vr6f-cargo-1.99.1
+clippy /nix/store/0x4hw59xdvzm6v79m1rz84a7j2j2yh0z-clippy-1.99.1
 nodejs_24 /nix/store/3kfmdqn711fqcc2y1qnjssancqf7b36l-nodejs-24.22.2
 pnpm /nix/store/1j41hl0nswr4bddcf2xmpapn80crycsf-pnpm-12.9.0
+rustc /nix/store/lap61i3rjk4h9phdv771a2fhf14a2zhp-rustc-wrapper-1.99.1-man,/nix/store/zhr33g0ywz0jw6f4gja3j3pqm8a0sf87-rustc-wrapper-1.99.1
+rustfmt /nix/store/3kr36w0awz5q8yia6nwcriaj3f0065qw-rustfmt-1.99.1

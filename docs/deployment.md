@@ -210,7 +210,7 @@ just vpn               # proxy status; import a provider file when needed
 ```
 
 Open a new Foot window after login so `omp`, `uv` and the other Home Manager
-binaries are on `PATH`; `just apps` adds Node.js and pnpm. Then verify the parts that virtual checks cannot cover:
+binaries are on `PATH`; `just apps` adds Node.js, pnpm and the Rust toolchain. Then verify the parts that virtual checks cannot cover:
 Wi-Fi and saved connections, proxy nodes and latency, input method, audio,
 brightness, lock/unlock, suspend/resume, and appearance on the real panel.
 

@@ -376,8 +376,10 @@ direnv allow .
 root would otherwise drop the allow database and block every `.envrc` again.
 Editing an `.envrc` still requires a fresh `direnv allow`.
 
-NixVim enables the `nixd` language server for Nix files; it comes from the
-NixVim module, so no separate package is added to the user profile.
+NixVim enables the `nixd`, `pyright`, `ts_ls` and `rust_analyzer` language
+servers; they come from the NixVim module, so no separate package is added to
+the user profile. Rust builds still use `rustc` and `cargo` from the
+development profile (`just apps`).
 
 ## Logs and cleanup
 

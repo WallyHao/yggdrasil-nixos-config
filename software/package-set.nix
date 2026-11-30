@@ -1,4 +1,11 @@
 { pkgs }:
 {
-  inherit (pkgs) nodejs_24 pnpm;
+  inherit (pkgs)
+    cargo
+    clippy
+    nodejs_24
+    pnpm
+    rustc
+    rustfmt
+    ;
 }

@@ -15,7 +15,7 @@ reference and take the parts that fit your own machine.
   machine.
 - **Desktop** — Niri with Waybar, Fuzzel, Mako, Foot and Fcitx5/Rime. Stylix resolves
   the selected Base16 palette for the managed desktop.
-- **User software** — Home Manager desktop and CLI packages (including OMP and uv), a locked Node.js/pnpm profile, and on-demand Codex updates
+- **User software** — Home Manager desktop and CLI packages (including OMP and uv), a locked Node.js/pnpm and Rust profile, and on-demand Codex updates
   Browser. Updating it does not rebuild the system or Home Manager.
 
 ## Architecture
@@ -78,7 +78,7 @@ Run these inside the repository as `wallyhao`; no command takes positional argum
 | `just build` | Build the `system-preview` toplevel; never installs or activates |
 | `just vm` | Build all VM checks, or one selected from the menu |
 | `just format` | Rewrite `.nix` files with nixfmt |
-| `just apps` | Manage the locked Node.js/pnpm profile |
+| `just apps` | Manage the locked Node.js, pnpm and Rust profile |
 | `just codex` | Install or update Codex alone from nixos-unstable |
 | `just vpn` | Mihomo status, on/off, node selection and provider import |
 

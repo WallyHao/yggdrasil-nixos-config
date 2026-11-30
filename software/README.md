@@ -13,12 +13,13 @@ Zen 另有固定的上游修订。更新这些软件时走正常的系统构建�
 
 | 命令 | 作用 |
 | --- | --- |
-| `just apps` | 默认安装或同步锁定的 Node.js 24、pnpm。菜单另有 build、list、history、rollback。 |
+| `just apps` | 默认安装或同步锁定的 Node.js 24、pnpm 和 Rust 工具链（rustc、cargo、rustfmt、clippy）。菜单另有 build、list、history、rollback。 |
 | `just codex` | 首次从 nixos-unstable 安装 Codex，以后只更新该条目到这个分支提供的版本。需要联网。 |
 | `./scripts/yggdrasil software-build` | 构建锁定的开发工具并打印离线部署所需的 store 路径。 |
 
 用户 profile 的开发工具在 `package-set.nix` 声明，使用独立的 `flake.lock`。
-OMP 已改由 Home Manager 从 `packages/oh-my-pi.nix` 安装（该文件固定上游版本
+Node.js、pnpm 与 Rust 工具链由该锁提供；Rust 项目依赖仍由项目自己的
+`Cargo.lock` 固定。OMP 已改由 Home Manager 从 `packages/oh-my-pi.nix` 安装（该文件固定上游版本
 和哈希），uv 直接使用系统 nixpkgs。Codex 的实际修订由 Nix 记录在用户
 profile generation 中。两条安装命令都由 wallyhao 手动执行。项目需要
 特定运行时时可以在自己的 devShell 中声明，Python 和 JS 依赖仍用项目锁文件。

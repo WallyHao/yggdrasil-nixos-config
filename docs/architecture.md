@@ -191,8 +191,9 @@ carry the resulting configuration and theme assets.
 
 Home Manager supplies everyday CLI and desktop applications, including OMP
 (`packages/oh-my-pi.nix`) and uv from the system nixpkgs. The separate software
-flake supplies the locked Node.js 24 and pnpm profile packages. `just codex`
-manages a single additional user profile entry tracking nixos-unstable.
+flake supplies the locked Node.js 24, pnpm and Rust (rustc, cargo, rustfmt,
+clippy) profile packages. `just codex` manages a single additional user profile
+entry tracking nixos-unstable.
 
 The user software profile is separate from both layers:
 
